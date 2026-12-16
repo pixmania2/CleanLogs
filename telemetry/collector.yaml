@@ -11,8 +11,12 @@ processors:
     check_interval: 1s
     limit_percentage: 80
     spike_limit_percentage: 20
-  batch:
-    timeout: 1s
+  # Health checks run every few seconds and would drown out real traffic.
+  filter/health-checks:
+    error_mode: ignore
+    traces:
+      span:
+        - attributes["url.path"] == "/actuator/health/readiness"
 
 exporters:
   clickhouse:
@@ -27,13 +31,13 @@ service:
   pipelines:
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter]
       exporters: [clickhouse]
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter, filter/health-checks]
       exporters: [clickhouse]
     metrics:
       receivers: [otlp]
-      processors: [memory_limiter, batch]
+      processors: [memory_limiter]
       exporters: [clickhouse]

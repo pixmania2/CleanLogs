@@ -1,14 +1,153 @@
 name: cleanlogs
 
+x-telemetry: &telemetry
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_METRIC_EXPORT_INTERVAL: 15000
+
+x-java-service: &java-service
+  healthcheck:
+    test: ["CMD-SHELL", "wget --spider -q http://localhost:8080/actuator/health/readiness"]
+    interval: 5s
+    timeout: 3s
+    retries: 30
+  mem_limit: 640m
+
+x-python-environment: &python-environment
+  <<: *telemetry
+  OTEL_PYTHON_FASTAPI_EXCLUDED_URLS: health
+  OTEL_PYTHON_ASGI_EXCLUDE_SPANS: send,receive
+  OTEL_SEMCONV_STABILITY_OPT_IN: http,database
+
 services:
+  order:
+    <<: *java-service
+    build:
+      context: java
+      args:
+        SERVICE: order
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: order-service
+      POSTGRES_HOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cleanlogs}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      RESTAURANT_URL: http://restaurant:8000
+      PAYMENT_URL: http://payment:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  payment:
+    <<: *java-service
+    build:
+      context: java
+      args:
+        SERVICE: payment
+    environment:
+      <<: *telemetry
+      OTEL_SERVICE_NAME: payment-service
+      POSTGRES_HOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cleanlogs}
+      PAYMENT_PROVIDER_URL: http://toxiproxy:8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  restaurant:
+    build:
+      context: .
+      args:
+        SERVICE: restaurant
+    environment:
+      <<: *python-environment
+      OTEL_SERVICE_NAME: restaurant-service
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    depends_on:
+      order:
+        condition: service_healthy
+    mem_limit: 256m
+
+  delivery:
+    build:
+      context: .
+      args:
+        SERVICE: delivery
+    environment:
+      <<: *python-environment
+      OTEL_SERVICE_NAME: delivery-service
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      POSTGRES_HOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cleanlogs}
+    depends_on:
+      order:
+        condition: service_healthy
+    mem_limit: 256m
+
+  notification:
+    build:
+      context: .
+      args:
+        SERVICE: notification
+    environment:
+      <<: *python-environment
+      OTEL_SERVICE_NAME: notification-service
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      POSTGRES_HOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cleanlogs}
+    depends_on:
+      order:
+        condition: service_healthy
+    mem_limit: 256m
+
+  payment-provider:
+    build:
+      context: .
+      args:
+        SERVICE: payment_provider
+    environment:
+      <<: *python-environment
+      OTEL_SERVICE_NAME: payment-provider
+    mem_limit: 256m
+
+  # Sits between the payment service and its provider so that faults can be injected.
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    command: ["-host=0.0.0.0", "-config=/etc/toxiproxy.json"]
+    ports:
+      - "127.0.0.1:8474:8474"
+    volumes:
+      - ./faultlab/toxiproxy.json:/etc/toxiproxy.json:ro
+    mem_limit: 64m
+
+  detector:
+    build:
+      context: .
+      args:
+        SERVICE: detector
+    environment:
+      <<: *python-environment
+      OTEL_SERVICE_NAME: detector
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-cleanlogs}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    ports:
+      - "127.0.0.1:8090:8000"
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    mem_limit: 256m
+
   postgres:
     image: postgres:18.7-alpine
     environment:
       POSTGRES_USER: cleanlogs
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cleanlogs}
       POSTGRES_DB: cleanlogs
-    ports:
-      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
@@ -25,17 +164,15 @@ services:
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
-      KAFKA_LISTENERS: INTERNAL://:19092,HOST://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:19092,HOST://localhost:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: BROKER
+      KAFKA_LISTENERS: BROKER://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: BROKER://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: BROKER:PLAINTEXT,CONTROLLER:PLAINTEXT
       # One broker, so internal topics cannot be replicated.
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
-    ports:
-      - "127.0.0.1:9092:9092"
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null"]
       interval: 10s

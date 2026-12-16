@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  lint:
+  python:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -19,6 +19,19 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      - run: uv run pytest tests/unit
+
+  java:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: maven
+      - run: mvn --batch-mode --no-transfer-progress --file java/pom.xml verify
 
   secrets:
     runs-on: ubuntu-latest
@@ -35,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - run: docker compose up --detach --wait --wait-timeout 180
-      - run: uv run --locked pytest tests/smoke
+      - run: docker compose up --build --detach --wait --wait-timeout 300
+      - run: uv run --locked pytest tests/e2e
       - if: failure()
-        run: docker compose logs --no-color
+        run: docker compose ps --all && docker compose logs --no-color --tail 200

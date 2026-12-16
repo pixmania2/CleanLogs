@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/cleanlogs
+    username: cleanlogs
+    password: ${POSTGRES_PASSWORD:cleanlogs}
+    hikari:
+      schema: orders
+  flyway:
+    default-schema: orders
+  http:
+    clients:
+      connect-timeout: 2s
+      # Longer than the payment service's own limit, so that service reports the failure.
+      read-timeout: 8s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: order-service
+      auto-offset-reset: earliest
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+order:
+  restaurant-url: ${RESTAURANT_URL:http://localhost:8000}
+  payment-url: ${PAYMENT_URL:http://localhost:8080}

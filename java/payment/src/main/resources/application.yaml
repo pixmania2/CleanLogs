@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/cleanlogs
+    username: cleanlogs
+    password: ${POSTGRES_PASSWORD:cleanlogs}
+    hikari:
+      schema: payments
+  flyway:
+    default-schema: payments
+  http:
+    clients:
+      connect-timeout: 2s
+      read-timeout: 5s
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+payment:
+  provider-url: ${PAYMENT_PROVIDER_URL:http://localhost:8000}

@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -63,39 +64,97 @@ def environment() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "ANTHROPIC"))}
 
 
-def command(period: Period, database: str, output: Path) -> list[str]:
-    program = shutil.which("claude")
-    if not program:
+def find_program() -> str:
+    """The program itself. On Windows, npm's wrapper script would cut arguments at a line break,
+    and stopping the wrapper would leave Claude running.
+    """
+    found = shutil.which("claude")
+    if not found:
         raise RuntimeError("Claude Code is not installed")
+    if Path(found).suffix.lower() not in (".cmd", ".bat", ".ps1"):
+        return found
+    program = Path(found).parent / "node_modules/@anthropic-ai/claude-code/bin/claude.exe"
+    if not program.exists():
+        raise RuntimeError(f"The program behind {found} was not found")
+    return str(program)
+
+
+def command(program: str, period: Period, database: str, output: Path) -> list[str]:
     arguments = ["-m", "cleanlogs.investigator.server", "--database", database]
     arguments += ["--detected-at", str(period.detected_at), "--now", str(period.now)]
     arguments += ["--earliest", str(period.earliest), "--output", str(output)]
     server = {"command": sys.executable, "args": arguments}
     config = output.with_name("mcp.json")
     config.write_text(json.dumps({"mcpServers": {SERVER: server}}), encoding="utf-8")
+    instructions = output.with_name("instructions.txt")
+    instructions.write_text(INSTRUCTIONS, encoding="utf-8")
     return [
         *(program, "--print", "--verbose", "--output-format", "stream-json"),
         *("--model", MODEL, "--effort", EFFORT),
-        *("--system-prompt", INSTRUCTIONS),
+        *("--system-prompt-file", str(instructions)),
         *("--mcp-config", str(config), "--strict-mcp-config"),
         *("--allowedTools", f"mcp__{SERVER}", "--permission-mode", "dontAsk"),
         *("--restricted", "--no-session-persistence", "--tools", ""),
     ]
 
 
-def check_isolation(tools: list[str]) -> None:
-    """Refuse a result if Claude could have used anything but the investigation's own tools."""
+def check_isolation(start: dict) -> None:
+    """Raise an error if Claude has anything but the investigation's own tools."""
+    tools = start.get("tools", [])
     others = [tool for tool in tools if not tool.startswith(f"mcp__{SERVER}__")]
     if others or not tools:
         raise RuntimeError(f"Claude had the wrong tools: {', '.join(others) or 'none'}")
+    if start.get("permissionMode") != "dontAsk":
+        raise RuntimeError("Claude started with the wrong permissions")
 
 
-def read_events(text: str, submission: Submission | None) -> Outcome:
-    events = [json.loads(line) for line in text.splitlines() if line.startswith("{")]
+def run(arguments: list[str], incident: str, folder: Path) -> list[dict]:
+    """Run Claude Code and return its events.
+
+    Its first event lists its tools. If they are wrong, it is stopped before it can use any.
+    """
+    events: list[dict] = []
+    with (
+        Path(folder, "errors.txt").open("w+", encoding="utf-8") as errors,
+        subprocess.Popen(
+            arguments,
+            cwd=folder / "empty",
+            env=environment(),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=errors,
+            text=True,
+            encoding="utf-8",
+        ) as process,
+    ):
+        timer = threading.Timer(MAX_SECONDS, process.kill)
+        timer.start()
+        try:
+            process.stdin.write(incident)
+            process.stdin.close()
+            checked = False
+            for line in process.stdout:
+                if not line.startswith("{"):
+                    continue
+                event = json.loads(line)
+                if event["type"] == "system" and event.get("subtype") == "init":
+                    check_isolation(event)
+                    checked = True
+                elif event["type"] in ("assistant", "result") and not checked:
+                    raise RuntimeError("Claude answered before its tools were checked")
+                events.append(event)
+        finally:
+            timer.cancel()
+            process.kill()
+        if not events:
+            errors.seek(0)
+            raise RuntimeError(f"Claude Code failed: {errors.read()[-500:]}")
+    return events
+
+
+def read_events(events: list[dict], submission: Submission | None) -> Outcome:
     tools_used = []
     for event in events:
-        if event["type"] == "system" and event.get("subtype") == "init":
-            check_isolation(event["tools"])
         if event["type"] == "assistant":
             blocks = event["message"]["content"]
             tools_used += [b["name"].split("__")[-1] for b in blocks if b["type"] == "tool_use"]
@@ -115,23 +174,11 @@ def read_events(text: str, submission: Submission | None) -> Outcome:
 def investigate(incident: str, period: Period, database: str = "cleanlogs") -> Outcome:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         output = Path(folder, "answer.json")
-        workplace = Path(folder, "empty")
-        workplace.mkdir()
-        done = subprocess.run(
-            command(period, database, output),
-            input=incident,
-            cwd=workplace,
-            env=environment(),
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=MAX_SECONDS,
-        )
-        if not done.stdout:
-            raise RuntimeError(f"Claude Code failed: {done.stderr[-500:]}")
+        Path(folder, "empty").mkdir()
+        events = run(command(find_program(), period, database, output), incident, Path(folder))
         submission = (
             Submission.model_validate_json(output.read_text(encoding="utf-8"))
             if output.exists()
             else None
         )
-        return read_events(done.stdout, submission)
+        return read_events(events, submission)

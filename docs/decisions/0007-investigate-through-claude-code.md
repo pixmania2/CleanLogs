@@ -12,7 +12,7 @@ The investigator's tools are an MCP server. Claude Code runs the investigation w
 
 - It gets the MCP server's tools and nothing else: no files, no shell and no web.
 - It starts in an empty folder, ignores personal settings, and saves no session.
-- A result is refused if Claude had any other tool.
+- Claude's tools are checked when it starts. If it has any other tool, it is stopped before it can use one.
 
 The server checks the answer itself. It sends back claims whose evidence does not exist or does not contain their figures, and removes them after two attempts.
 

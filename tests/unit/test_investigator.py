@@ -1,10 +1,11 @@
 import asyncio
-import json
+import sys
+import time
 
 import pytest
 
 from cleanlogs.investigator.answer import Answer, Submission
-from cleanlogs.investigator.claude_code import command, environment, read_events
+from cleanlogs.investigator.claude_code import command, environment, read_events, run
 from cleanlogs.investigator.evidence import Evidence
 from cleanlogs.investigator.server import Desk, build_server
 from cleanlogs.investigator.tools import OUT_OF_CALLS, Period, Tools
@@ -67,25 +68,31 @@ def test_tool_calls_are_limited(call):
     assert call("search_logs") == OUT_OF_CALLS
 
 
-def events(tools: list[str]) -> str:
-    used = {"type": "tool_use", "name": "mcp__cleanlogs__search_logs"}
-    lines = [
-        {"type": "system", "subtype": "init", "tools": tools},
-        {"type": "assistant", "message": {"content": [used]}},
-        {
-            "type": "result",
-            "result": "Done",
-            "duration_ms": 2000,
-            "total_cost_usd": 0.5,
-            "usage": {"input_tokens": 10, "output_tokens": 5, "service_tier": "standard"},
-            "modelUsage": {"claude": {}},
-        },
-    ]
-    return "\n".join(map(json.dumps, lines))
+# Stands in for Claude Code: it reports its tools, then keeps working and leaves a mark.
+FAKE_CLAUDE = """
+import json, pathlib, sys, time
+sys.stdin.read()
+start = {"type": "system", "subtype": "init", "tools": %r, "permissionMode": "dontAsk"}
+print(json.dumps(start), flush=True)
+time.sleep(1)
+pathlib.Path("acted").touch()
+used = {"type": "tool_use", "name": "mcp__cleanlogs__search_logs"}
+print(json.dumps({"type": "assistant", "message": {"content": [used]}}))
+print(json.dumps({
+    "type": "result", "result": "Done", "duration_ms": 2000, "total_cost_usd": 0.5,
+    "usage": {"input_tokens": 10, "output_tokens": 5, "service_tier": "standard"},
+    "modelUsage": {"claude": {}},
+}))
+"""
 
 
-def test_events_show_what_the_investigation_took():
-    outcome = read_events(events(["mcp__cleanlogs__search_logs"]), None)
+def run_fake(tools: list[str], folder) -> list[dict]:
+    (folder / "empty").mkdir()
+    return run([sys.executable, "-c", FAKE_CLAUDE % tools], "An incident", folder)
+
+
+def test_events_show_what_the_investigation_took(tmp_path):
+    outcome = read_events(run_fake(["mcp__cleanlogs__search_logs"], tmp_path), None)
 
     assert outcome.tools_used == ["search_logs"]
     assert (outcome.tokens, outcome.seconds) == (15, 2)
@@ -93,17 +100,21 @@ def test_events_show_what_the_investigation_took():
 
 
 @pytest.mark.parametrize("tools", [["mcp__cleanlogs__search_logs", "Read"], []])
-def test_result_is_refused_if_claude_had_other_tools(tools):
+def test_claude_is_stopped_before_it_can_use_other_tools(tools, tmp_path):
     with pytest.raises(RuntimeError, match="wrong tools"):
-        read_events(events(tools), None)
+        run_fake(tools, tmp_path)
+
+    time.sleep(1.5)
+    assert not (tmp_path / "empty" / "acted").exists()
 
 
 def test_claude_starts_without_files_or_settings(monkeypatch, tmp_path):
-    monkeypatch.setattr("shutil.which", lambda name: name)
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "outer")
 
-    started = command(Period(1000, 1060), "recordings", tmp_path / "answer.json")
+    started = command("claude", Period(1000, 1060), "recordings", tmp_path / "answer.json")
 
     assert started[started.index("--tools") + 1] == ""
     assert {"--restricted", "--strict-mcp-config"} <= set(started)
+    # A line break in an argument once cut off every restriction that came after it.
+    assert not any("\n" in argument for argument in started)
     assert "CLAUDE_CODE_SESSION_ID" not in environment()

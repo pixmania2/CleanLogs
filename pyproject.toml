@@ -5,19 +5,32 @@ description = "An incident investigator that publishes its own accuracy"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
-dependencies = []
+dependencies = [
+    "aiokafka>=0.15",
+    "clickhouse-connect[async]>=1.14",
+    "fastapi>=0.168",
+    "httpx>=0.28",
+    "opentelemetry-distro>=0.67b1",
+    "opentelemetry-exporter-otlp-proto-http>=1.46",
+    "opentelemetry-instrumentation-fastapi>=0.67b1",
+    "opentelemetry-instrumentation-logging>=0.67b1",
+    "opentelemetry-instrumentation-psycopg>=0.67b1",
+    "psycopg[binary,pool]>=3.3",
+    "uvicorn>=0.58",
+]
 
 [dependency-groups]
-dev = ["httpx", "pytest", "ruff"]
+dev = ["pytest", "ruff"]
 
-[tool.uv]
-package = false
+[build-system]
+requires = ["uv_build>=0.13.16,<0.14"]
+build-backend = "uv_build"
 
 [tool.ruff]
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

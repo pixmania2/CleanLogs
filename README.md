@@ -2,7 +2,7 @@
 
 CleanLogs breaks a food delivery platform on purpose, finds the cause with an AI investigator, and publishes how often it is right.
 
-> **Status:** early development. The platform, tracing and a first latency alert work today. The fault lab and scorecard come next, then the investigator. See the [plan](docs/plan.md).
+> **Status:** early development. The platform, the fault lab and the scorecard work today. Better detectors come next, then the investigator. See the [plan](docs/plan.md).
 
 ## What works today
 
@@ -25,7 +25,9 @@ sequenceDiagram
     Kafka--)Notification: tells the customer
 ```
 
-Order and payment are Java with Spring Boot. Restaurant, delivery and notification are Python with FastAPI. If the payment provider slows down, the detector raises an alert, and resolves it once the provider recovers.
+Order and payment are Java with Spring Boot. Restaurant, delivery and notification are Python with FastAPI. If an operation becomes slow or starts to fail, the detector raises an alert, and resolves it once the operation recovers.
+
+The fault lab breaks this platform in 12 known ways and scores every detector on what it noticed. See the [scorecard](docs/scorecard.md) and [how the fault lab works](docs/fault-lab.md).
 
 ## Quick start
 
@@ -49,11 +51,13 @@ Follow it to `DELIVERED`, using the `id` from the response:
 curl http://localhost:8080/orders/<id>
 ```
 
+List a customer's recent orders with `curl 'http://localhost:8080/orders?customerId=ada'`.
+
 | Address | What it is |
 | --- | --- |
 | `localhost:8080` | Order API |
 | `localhost:8090/alerts` | Alerts raised by the detector |
-| `localhost:8474` | Toxiproxy API, for slowing down the payment provider |
+| `localhost:8474` | Toxiproxy API, for slowing down or cutting calls between services |
 | `localhost:8123` | ClickHouse, which keeps telemetry for three days |
 | `localhost:4317`, `localhost:4318` | OpenTelemetry Collector (gRPC, HTTP) |
 
@@ -65,6 +69,16 @@ Ports are open to your machine only. Settings go in a `.env` file:
 | `POSTGRES_PASSWORD`, `CLICKHOUSE_PASSWORD` | `cleanlogs` | Set these before the first start |
 
 Stop everything with `docker compose down`. Add `--volumes` to delete the data too.
+
+## Fault lab
+
+Run every scenario and write a scorecard. This needs [uv](https://docs.astral.sh/uv/) and takes about 80 minutes:
+
+```bash
+uv run faultlab run
+```
+
+Name one or more scenarios for a shorter run, such as `uv run faultlab run missing-index`. Recordings and the scorecard are saved in `runs/`.
 
 ## Tests
 
@@ -79,10 +93,10 @@ Stop everything with `docker compose down`. Add `--volumes` to delete the data t
 | Path | Contents |
 | --- | --- |
 | `java/` | Order and payment services |
-| `src/cleanlogs/` | Python services, payment provider stand-in and detector |
-| `faultlab/` | Fault injection |
+| `src/cleanlogs/` | Python services, payment provider stand-in, detector and fault lab code |
+| `faultlab/` | Scenarios, faulty releases and customer traffic |
 | `telemetry/` | OpenTelemetry Collector configuration |
-| `docs/` | [Plan](docs/plan.md), [decisions](docs/decisions) and [origin](docs/origin.md) |
+| `docs/` | [Plan](docs/plan.md), [scorecard](docs/scorecard.md), [fault lab](docs/fault-lab.md), [decisions](docs/decisions) and [origin](docs/origin.md) |
 
 ## Licence
 

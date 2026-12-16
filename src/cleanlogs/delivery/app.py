@@ -11,7 +11,7 @@ from cleanlogs.common.database import database
 from cleanlogs.common.events import EventBus, Handler, OrderEvent, OrderStatus, event_bus
 from cleanlogs.common.logs import configure_logging
 
-TRAVEL_SECONDS = 0.1
+TRAVEL_SECONDS = 0.05
 COURIERS = ["asha", "ben", "chen", "divya"]
 TABLES = """
 CREATE TABLE IF NOT EXISTS deliveries (

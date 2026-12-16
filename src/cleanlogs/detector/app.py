@@ -4,6 +4,7 @@ import os
 from collections import deque
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from datetime import UTC, datetime
 
 import clickhouse_connect
 import httpx
@@ -11,14 +12,20 @@ from clickhouse_connect.driver.asyncclient import AsyncClient
 from fastapi import FastAPI
 
 from cleanlogs.common.logs import configure_logging
-from cleanlogs.detector.latency import Alert, Latency, LatencyMonitor
+from cleanlogs.detector.alerts import Alert
 from cleanlogs.detector.slack import notify_slack
+from cleanlogs.detector.threshold import (
+    POLL_SECONDS,
+    WINDOW_SECONDS,
+    Measurement,
+    ThresholdMonitor,
+)
 
-POLL_SECONDS = 5
-LATENCY_QUERY = """
-SELECT ServiceName, SpanName, quantile(0.95)(Duration) / 1e6, count()
+MEASURE = f"""
+SELECT ServiceName, SpanName, quantile(0.95)(Duration) / 1e6, count(),
+    countIf(StatusCode = 'Error')
 FROM otel_traces
-WHERE Timestamp > now() - INTERVAL 30 SECOND AND SpanKind = 'Server'
+WHERE Timestamp > now() - INTERVAL {WINDOW_SECONDS} SECOND AND SpanKind = 'Server'
 GROUP BY ServiceName, SpanName
 """
 
@@ -26,11 +33,12 @@ log = logging.getLogger(__name__)
 recent_alerts: deque[Alert] = deque(maxlen=100)
 
 
-async def check_latency(
-    clickhouse: AsyncClient, http: httpx.AsyncClient, monitor: LatencyMonitor
+async def check(
+    clickhouse: AsyncClient, http: httpx.AsyncClient, monitor: ThresholdMonitor
 ) -> None:
-    result = await clickhouse.query(LATENCY_QUERY)
-    for alert in monitor.update([Latency(*row) for row in result.result_rows]):
+    result = await clickhouse.query(MEASURE)
+    measurements = [Measurement(*row) for row in result.result_rows]
+    for alert in monitor.update(datetime.now(UTC), measurements):
         log.warning(alert.summary())
         if alert.resolved_at is None:
             recent_alerts.append(alert)
@@ -38,7 +46,7 @@ async def check_latency(
 
 
 async def watch() -> None:
-    monitor = LatencyMonitor()
+    monitor = ThresholdMonitor()
     async with (
         httpx.AsyncClient(timeout=5) as http,
         await clickhouse_connect.get_async_client(
@@ -50,9 +58,9 @@ async def watch() -> None:
     ):
         while True:
             try:
-                await check_latency(clickhouse, http, monitor)
+                await check(clickhouse, http, monitor)
             except Exception:
-                log.exception("Latency check failed")
+                log.exception("Check failed")
             await asyncio.sleep(POLL_SECONDS)
 
 

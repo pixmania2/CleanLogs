@@ -7,6 +7,7 @@ requires-python = ">=3.13"
 license = "MIT"
 dependencies = [
     "aiokafka>=0.15",
+    "anthropic>=1",
     "clickhouse-connect[async]>=1.14",
     "fastapi>=0.168",
     "httpx>=0.28",

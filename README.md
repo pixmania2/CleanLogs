@@ -96,7 +96,7 @@ Name one or more scenarios for a shorter run, such as `uv run faultlab run missi
 | `src/cleanlogs/` | Python services, payment provider stand-in, detector and fault lab code |
 | `faultlab/` | Scenarios, faulty releases and customer traffic |
 | `telemetry/` | OpenTelemetry Collector configuration |
-| `docs/` | [Plan](docs/plan.md), [scorecard](docs/scorecard.md), [fault lab](docs/fault-lab.md), [decisions](docs/decisions) and [origin](docs/origin.md) |
+| `docs/` | [Plan](docs/plan.md), [scorecard](docs/scorecard.md), [fault lab](docs/fault-lab.md), [development log](docs/development-log.md), [decisions](docs/decisions) and [origin](docs/origin.md) |
 
 ## Licence
 

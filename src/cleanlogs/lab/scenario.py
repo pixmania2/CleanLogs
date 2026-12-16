@@ -69,6 +69,8 @@ Action = Annotated[
 class Cause(Strict):
     service: str
     type: str
+    # Other places that are just as right to name.
+    or_service: str | None = None
 
 
 class Scenario(Strict):

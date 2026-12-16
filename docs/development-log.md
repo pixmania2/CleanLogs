@@ -62,7 +62,7 @@ Before the memory leak was fixed, the fixed threshold scored 6 of 12 faults. Aft
 
 ## Phase 3: Detection and incidents
 
-**16 December 2026**
+**16 December 2026** · [Commits](https://github.com/pixmania2/CleanLogs/compare/cf8ce97...5d54d5e)
 
 **Goal:** meet the detection targets, with one fault opening one incident.
 
@@ -98,3 +98,17 @@ The one wrong alert named the payment provider while the payment service was sho
 - The target of at most one false incident a day needs a 24-hour run without faults. The recordings contain only 25 such minutes.
 - Each scenario has still been recorded only once with the new detectors.
 - The long waits with a slow payment provider are still unexplained.
+
+## Phase 4: Investigator
+
+**In progress**
+
+**Goal:** ranked causes with checked evidence, reported on held-back faults.
+
+Before the first investigation, the recorded telemetry was searched for anything that gives the answer away. Three leaks were found and closed:
+
+| Leak | Why it matters | Fix |
+| --- | --- | --- |
+| Service addresses contained the name of the fault injection tool | It says that a fault was injected, and roughly where | The investigator sees the service behind the proxy |
+| One database call was shown as taking 139 seconds, 60 seconds into the incident | Calls are stored by start time, so unfinished ones revealed the future | Every query ignores work that had not ended yet |
+| The incident summary repeated an error message with the tool's name | Same as the first, through another door | The summary is cleaned in the same way as the evidence |

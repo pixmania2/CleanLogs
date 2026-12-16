@@ -33,12 +33,16 @@ def postgres(sql: str) -> str:
     )
 
 
+def clickhouse_password() -> str:
+    return os.getenv("CLICKHOUSE_PASSWORD", "cleanlogs")
+
+
 def clickhouse(sql: str, **parameters: str) -> str:
     response = httpx.post(
         CLICKHOUSE_URL,
         params={"database": "cleanlogs"} | {f"param_{k}": v for k, v in parameters.items()},
         content=sql,
-        auth=("cleanlogs", os.getenv("CLICKHOUSE_PASSWORD", "cleanlogs")),
+        auth=("cleanlogs", clickhouse_password()),
         timeout=30,
     )
     response.raise_for_status()

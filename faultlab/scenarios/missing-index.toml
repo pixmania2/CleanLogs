@@ -4,6 +4,7 @@ affects = ["order-service"]
 [cause]
 service = "order-service"
 type = "missing index"
+or_service = "postgres"
 
 [action]
 kind = "dropped-index"

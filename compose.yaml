@@ -32,8 +32,8 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cleanlogs}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      RESTAURANT_URL: http://restaurant:8000
-      PAYMENT_URL: http://payment:8080
+      RESTAURANT_URL: http://toxiproxy:8003
+      PAYMENT_URL: http://toxiproxy:8002
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
@@ -51,12 +51,14 @@ services:
     environment:
       <<: *telemetry
       OTEL_SERVICE_NAME: payment-service
-      POSTGRES_HOST: postgres
+      POSTGRES_HOST: toxiproxy
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cleanlogs}
-      PAYMENT_PROVIDER_URL: http://toxiproxy:8000
+      PAYMENT_PROVIDER_URL: http://toxiproxy:8001
     depends_on:
       postgres:
         condition: service_healthy
+      toxiproxy:
+        condition: service_started
 
   restaurant:
     build:
@@ -114,7 +116,7 @@ services:
       OTEL_SERVICE_NAME: payment-provider
     mem_limit: 256m
 
-  # Sits between the payment service and its provider so that faults can be injected.
+  # Carries the calls between services, so that faults can be injected and releases switched.
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.13.0
     command: ["-host=0.0.0.0", "-config=/etc/toxiproxy.json"]
@@ -141,6 +143,15 @@ services:
       clickhouse:
         condition: service_healthy
     mem_limit: 256m
+
+  # Started by the fault lab, not by "docker compose up".
+  traffic:
+    image: grafana/k6:2.4.0
+    profiles: [lab]
+    command: ["run", "--quiet", "/traffic.js"]
+    volumes:
+      - ./faultlab/traffic.js:/traffic.js:ro
+    mem_limit: 512m
 
   postgres:
     image: postgres:18.7-alpine

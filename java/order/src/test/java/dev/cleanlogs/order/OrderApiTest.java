@@ -79,6 +79,15 @@ class OrderApiTest {
     }
 
     @Test
+    void historyOnlyHasTheCustomersOwnOrders() {
+        when(payments.pay(any(), anyLong())).thenReturn(true);
+        placeOrder();
+
+        assertThat(mvc.get().uri("/orders?customerId=c1")).bodyJson().extractingPath("$[0].customerId").isEqualTo("c1");
+        assertThat(mvc.get().uri("/orders?customerId=nobody")).bodyJson().isEqualTo("[]");
+    }
+
+    @Test
     void unknownOrderIsNotFound() {
         assertThat(mvc.get().uri("/orders/{id}", UUID.randomUUID())).hasStatus(404);
     }

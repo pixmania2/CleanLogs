@@ -36,6 +36,16 @@ class OrderRepository {
             .optional();
     }
 
+    List<Order> findRecent(String customerId) {
+        return jdbc.sql("""
+                SELECT id, customer_id, restaurant_id, total_cents, status FROM orders
+                WHERE customer_id = :customerId ORDER BY created_at DESC LIMIT 20
+                """)
+            .param("customerId", customerId)
+            .query(Order.class)
+            .list();
+    }
+
     /** Only moves an order forward, so a repeated or late event changes nothing. */
     boolean advance(UUID id, OrderStatus next) {
         List<String> earlier = Arrays.stream(OrderStatus.values())

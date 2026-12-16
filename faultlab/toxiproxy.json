@@ -1,8 +1,26 @@
 [
   {
     "name": "payment-provider",
-    "listen": "0.0.0.0:8000",
+    "listen": "0.0.0.0:8001",
     "upstream": "payment-provider:8000",
+    "enabled": true
+  },
+  {
+    "name": "payment",
+    "listen": "0.0.0.0:8002",
+    "upstream": "payment:8080",
+    "enabled": true
+  },
+  {
+    "name": "restaurant",
+    "listen": "0.0.0.0:8003",
+    "upstream": "restaurant:8000",
+    "enabled": true
+  },
+  {
+    "name": "postgres",
+    "listen": "0.0.0.0:5432",
+    "upstream": "postgres:5432",
     "enabled": true
   }
 ]

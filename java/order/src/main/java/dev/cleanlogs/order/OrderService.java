@@ -43,4 +43,8 @@ class OrderService {
     Optional<Order> find(UUID id) {
         return orders.find(id);
     }
+
+    List<Order> findRecent(String customerId) {
+        return orders.findRecent(customerId);
+    }
 }

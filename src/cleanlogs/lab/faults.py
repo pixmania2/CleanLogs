@@ -24,6 +24,9 @@ UPSTREAM_PORTS = {"payment": 8080, "restaurant": 8000}
 HISTORY_INDEX = "orders.orders_by_customer"
 OLD_ORDERS = 2_000_000
 LOCK_SECONDS = 600
+DELIVERY_SECONDS = 15  # Plenty for a healthy delivery.
+# These start taking orders from Kafka as soon as they run, before any traffic is switched.
+KAFKA_READERS = {"restaurant", "delivery"}
 
 
 def seed_old_orders() -> None:
@@ -37,6 +40,17 @@ def seed_old_orders() -> None:
         f" FROM generate_series(1, {OLD_ORDERS}) AS n"
     )
     postgres("VACUUM ANALYZE orders.orders")
+
+
+def undelivered_share(start: float, end: float) -> float:
+    """The share of orders placed in this period that did not arrive, unless declined."""
+    latest = end - DELIVERY_SECONDS
+    share = postgres(
+        "SELECT coalesce(avg((status <> 'DELIVERED')::int), 0) FROM orders.orders"
+        f" WHERE created_at BETWEEN to_timestamp({start}) AND to_timestamp({latest})"
+        " AND status <> 'PAYMENT_DECLINED'"
+    )
+    return float(share)
 
 
 def image_of(release: Release) -> str:
@@ -92,7 +106,7 @@ def release_lock() -> None:
 
 
 def apply(scenario: Scenario) -> None:
-    """Start the fault. A release must already have its candidate running."""
+    """Start the fault."""
     match scenario.action:
         case NetworkFault() as fault:
             toxic = {"name": "fault", "type": fault.toxic, "attributes": fault.attributes}
@@ -100,6 +114,8 @@ def apply(scenario: Scenario) -> None:
         case Outage() as fault:
             toxiproxy("POST", f"/proxies/{fault.proxy}", {"enabled": False})
         case Release() as release:
+            if release.service in KAFKA_READERS:
+                start_candidate(release)
             send_traffic_to(release.service, CANDIDATE)
             compose("stop", release.service)
         case DroppedIndex():
@@ -141,7 +157,8 @@ def prepared(scenario: Scenario) -> Iterator[None]:
     try:
         if isinstance(scenario.action, Release):
             build_release(scenario.action)
-            start_candidate(scenario.action)
+            if scenario.action.service not in KAFKA_READERS:
+                start_candidate(scenario.action)
         yield
     finally:
         undo(scenario)

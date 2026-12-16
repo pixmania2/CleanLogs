@@ -1,11 +1,24 @@
 --- a/src/cleanlogs/common/events.py
 +++ b/src/cleanlogs/common/events.py
-@@ -53,7 +53,7 @@
+@@ -1,6 +1,7 @@
+ """Order events on Kafka, with the trace context carried in message headers."""
+ 
+ import asyncio
++import json
+ import logging
+ import os
+ from collections.abc import AsyncIterator, Awaitable, Callable
+@@ -50,10 +51,12 @@
+         with tracer.start_as_current_span(f"send {TOPIC}", kind=trace.SpanKind.PRODUCER):
+             carrier: dict[str, str] = {}
+             propagate.inject(carrier)
++            body = event.model_dump(mode="json", by_alias=True)
++            body["orderReference"] = body.pop("orderId")
              await self._producer.send_and_wait(
                  TOPIC,
                  key=str(event.order_id).encode(),
 -                value=event.model_dump_json(by_alias=True).encode(),
-+                value=event.model_dump_json().encode(),
++                value=json.dumps(body).encode(),
                  headers=[(name, value.encode()) for name, value in carrier.items()],
              )
  

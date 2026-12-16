@@ -1,0 +1,5 @@
+description = "The delivery service is released again, so Kafka briefly reassigns its work."
+
+[action]
+kind = "release"
+service = "delivery"

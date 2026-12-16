@@ -24,22 +24,33 @@ def place_orders(count: int) -> None:
             assert response.status_code == 201
 
 
-def slow_services() -> set[str]:
-    alerts = httpx.get(f"{DETECTOR_URL}/alerts").json()
-    return {alert["service"] for alert in alerts if alert["resolved_at"] is None}
+def unresolved_incidents() -> list[dict]:
+    incidents = httpx.get(f"{DETECTOR_URL}/incidents").json()
+    return [incident for incident in incidents if incident["status"] != "resolved"]
 
 
 def all_healthy() -> bool:
     place_orders(10)
-    return not slow_services()
+    return not unresolved_incidents()
 
 
-def test_slow_provider_raises_an_alert_that_resolves():
-    # The first requests after a cold start can be slow enough to raise an alert of their own.
-    wait_until(all_healthy, 90, "the stack did not settle")
+def test_slow_provider_opens_one_incident_that_resolves():
+    # The detector first has to learn what is normal, and a cold start can look like a problem.
+    for _ in range(40):
+        place_orders(10)
+    wait_until(all_healthy, 180, "the stack did not settle")
 
     with slow_payment_provider(milliseconds=2500):
-        place_orders(20)
-        wait_until(lambda: "payment-service" in slow_services(), 60, "no alert was raised")
+        place_orders(30)
+        wait_until(unresolved_incidents, 60, "no incident was opened")
 
-    wait_until(all_healthy, 90, "the alert did not resolve")
+    [incident] = unresolved_incidents()
+    assert incident["alerts"][0]["service"] in {"order-service", "payment-service"}
+
+    answer = httpx.post(f"{DETECTOR_URL}/incidents/{incident['id']}/acknowledge")
+    assert answer.json()["status"] == "acknowledged"
+
+    wait_until(all_healthy, 180, "the incident did not resolve")
+    resolved = httpx.get(f"{DETECTOR_URL}/incidents/{incident['id']}").json()
+    assert resolved["status"] == "resolved"
+    assert resolved["acknowledged_at"] is not None

@@ -1,81 +1,60 @@
-"""Feeds a recording to each detector, in the order it would have seen the data live."""
+"""Feeds a recording to a detector, with the timing it would have had live."""
 
-from collections import defaultdict
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 
-import numpy as np
-
 from cleanlogs.detector.alerts import Alert
-from cleanlogs.detector.threshold import (
-    POLL_SECONDS,
-    WINDOW_SECONDS,
-    Measurement,
-    ThresholdMonitor,
-)
-from cleanlogs.lab.prototype import BIN_SECONDS, PrototypeMonitor
-from cleanlogs.lab.record import Recording, Span
+from cleanlogs.detector.detectors import POLL_SECONDS, CombinedDetector, Detector
+from cleanlogs.detector.error_budget import ErrorBudgetDetector
+from cleanlogs.detector.incidents import Incident, IncidentManager
+from cleanlogs.detector.latency import LatencyDetector
+from cleanlogs.detector.log_patterns import LogPatternDetector
+from cleanlogs.detector.signals import Batch
+from cleanlogs.detector.telemetry import ARRIVAL_SECONDS
+from cleanlogs.lab.prototype import PrototypeDetector
+from cleanlogs.lab.record import Recording
+from cleanlogs.lab.threshold import ThresholdDetector
 
-Groups = dict[tuple[str, str], list[Span]]
-
-
-def ticks(recording: Recording, seconds: int) -> Iterator[float]:
-    end = recording.ended_at.timestamp()
-    tick = recording.started_at.timestamp() + seconds
-    while tick <= end:
-        yield tick
-        tick += seconds
-
-
-def by_operation(spans: list[Span]) -> Groups:
-    groups: Groups = defaultdict(list)
-    for span in spans:
-        groups[span.service, span.operation].append(span)
-    return groups
-
-
-def replay_threshold(recording: Recording) -> list[Alert]:
-    monitor = ThresholdMonitor()
-    opened = []
-    for tick in ticks(recording, POLL_SECONDS):
-        visible = [
-            span
-            for span in recording.spans
-            if span.ended_at <= tick and span.started_at > tick - WINDOW_SECONDS
-        ]
-        measurements = [
-            Measurement(
-                service,
-                operation,
-                p95_ms=float(np.percentile([span.duration_ms for span in spans], 95)),
-                requests=len(spans),
-                errors=sum(span.error for span in spans),
-            )
-            for (service, operation), spans in by_operation(visible).items()
-        ]
-        changed = monitor.update(datetime.fromtimestamp(tick, UTC), measurements)
-        opened += [alert for alert in changed if alert.resolved_at is None]
-    return opened
-
-
-def replay_prototype(recording: Recording) -> list[Alert]:
-    monitor = PrototypeMonitor()
-    opened = []
-    for tick in ticks(recording, BIN_SECONDS):
-        newest = [span for span in recording.spans if tick - BIN_SECONDS < span.ended_at <= tick]
-        for (service, operation), spans in by_operation(newest).items():
-            changed = monitor.update(
-                datetime.fromtimestamp(tick, UTC),
-                service,
-                operation,
-                latency_ms=float(np.mean([span.duration_ms for span in spans])),
-                error_rate=float(np.mean([span.error for span in spans])),
-            )
-            opened += [alert for alert in changed if alert.resolved_at is None]
-    return opened
-
-
-DETECTORS: dict[str, Callable[[Recording], list[Alert]]] = {
-    "Fixed threshold": replay_threshold,
-    "2025 prototype": replay_prototype,
+CLEANLOGS = "CleanLogs"
+CONTENDERS: dict[str, Callable[[], Detector]] = {
+    "Fixed threshold": ThresholdDetector,
+    "2025 prototype": PrototypeDetector,
+    CLEANLOGS: CombinedDetector,
 }
+PARTS: dict[str, Callable[[], Detector]] = {
+    "Error budget": ErrorBudgetDetector,
+    "Latency": LatencyDetector,
+    "Log patterns": LogPatternDetector,
+}
+
+
+def steps(recording: Recording) -> Iterator[tuple[float, Batch]]:
+    """Each check of a live detector: the time, and what had arrived since the last one."""
+    spans = iter(recording.batch.spans)
+    errors = iter(recording.batch.errors)
+    span, error = next(spans, None), next(errors, None)
+    now = recording.started_at + POLL_SECONDS
+    while now <= recording.ended_at:
+        batch = Batch([], [])
+        while span and span.ended_at <= now - ARRIVAL_SECONDS:
+            batch.spans.append(span)
+            span = next(spans, None)
+        while error and error.at <= now - ARRIVAL_SECONDS:
+            batch.errors.append(error)
+            error = next(errors, None)
+        yield now, batch
+        now += POLL_SECONDS
+
+
+def replay(recording: Recording, detector: Detector) -> tuple[list[Alert], list[Incident]]:
+    """Return every alert and every incident that the detector would have opened."""
+    manager = IncidentManager()
+    manager.connections = {frozenset(pair) for pair in recording.connections}
+    alerts: list[Alert] = []
+    incidents: dict = {}
+    for now, batch in steps(recording):
+        changed = detector.update(now, batch)
+        alerts += [alert for alert in changed if alert.resolved_at is None]
+        for incident in manager.update(datetime.fromtimestamp(now, UTC), changed):
+            incidents[incident.id] = incident
+    return alerts, list(incidents.values())

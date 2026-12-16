@@ -1,55 +1,37 @@
-"""Runs one scenario under steady traffic, and saves the spans it produced."""
+"""Runs one scenario under steady traffic, and saves what the detectors would have seen."""
 
 import gzip
 import json
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
-from datetime import datetime
 from pathlib import Path
 
 from pydantic import BaseModel
 
+from cleanlogs.detector.signals import Batch
+from cleanlogs.detector.telemetry import CONNECTIONS, ERRORS, SPANS, to_batch
 from cleanlogs.lab import faults
+from cleanlogs.lab.harm import Harm, measure_harm
 from cleanlogs.lab.scenario import Scenario, TrafficPeak
 from cleanlogs.lab.stack import clickhouse, compose, now, run
 
-WARM_UP_SECONDS = 40
-LEARNING_SECONDS = 60  # Detectors may learn, but their alerts do not count.
+WARM_UP_SECONDS = 20
+LEARNING_SECONDS = 140  # Detectors may learn, but their alerts do not count.
 HEALTHY_SECONDS = 60
 FAULT_SECONDS = 120
 FLUSH_SECONDS = 10
 TRAFFIC = "cleanlogs-traffic"
 
-SPANS = """
-SELECT toFloat64(Timestamp) + Duration / 1e9 AS ended_at, ServiceName, SpanName,
-    Duration / 1e6, StatusCode = 'Error'
-FROM otel_traces
-WHERE SpanKind = 'Server'
-    AND ended_at BETWEEN {start:Float64} AND {end:Float64}
-ORDER BY ended_at
-FORMAT JSONCompactEachRow
-"""
-
-
-class Span(BaseModel):
-    ended_at: float
-    service: str
-    operation: str
-    duration_ms: float
-    error: bool
-
-    @property
-    def started_at(self) -> float:
-        return self.ended_at - self.duration_ms / 1000
-
 
 class Recording(BaseModel):
     scenario: str
-    started_at: datetime
-    injected_at: datetime
-    ended_at: datetime
-    spans: list[Span]
+    started_at: float
+    injected_at: float
+    ended_at: float
+    batch: Batch
+    connections: list[tuple[str, str]]
+    harm: Harm
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -60,10 +42,9 @@ class Recording(BaseModel):
         return cls.model_validate_json(gzip.decompress(path.read_bytes()))
 
 
-def fetch_spans(start: datetime, end: datetime) -> list[Span]:
-    rows = clickhouse(SPANS, start=str(start.timestamp()), end=str(end.timestamp()))
-    names = list(Span.model_fields)
-    return [Span(**dict(zip(names, json.loads(row), strict=True))) for row in rows.splitlines()]
+def fetch(query: str, start: float, end: float) -> list[list]:
+    rows = clickhouse(f"{query} FORMAT JSONCompactEachRow", start=str(start), end=str(end))
+    return [json.loads(row) for row in rows.splitlines()]
 
 
 @contextmanager
@@ -86,6 +67,7 @@ def stop_traffic() -> None:
 
 
 def record(scenario: Scenario) -> Recording:
+    """Raises a RuntimeError if a fault did no harm, or a harmless scenario did."""
     with faults.prepared(scenario), traffic(scenario):
         time.sleep(WARM_UP_SECONDS)
         started_at = now()
@@ -94,14 +76,18 @@ def record(scenario: Scenario) -> Recording:
         faults.apply(scenario)
         time.sleep(FAULT_SECONDS)
         ended_at = now()
+        undelivered = faults.undelivered_share(injected_at, ended_at)
         time.sleep(FLUSH_SECONDS)
-    spans = fetch_spans(started_at, ended_at)
-    if not spans:
-        raise RuntimeError("No requests were recorded")
+    batch = to_batch(fetch(SPANS, started_at, ended_at), fetch(ERRORS, started_at, ended_at))
+    harm = measure_harm(batch.spans, injected_at, undelivered)
+    if harm.is_real != bool(scenario.cause):
+        raise RuntimeError(f"Not what this scenario should do to customers: {harm.describe()}")
     return Recording(
         scenario=scenario.name,
         started_at=started_at,
         injected_at=injected_at,
         ended_at=ended_at,
-        spans=spans,
+        batch=batch,
+        connections=fetch(CONNECTIONS, injected_at - 60, injected_at),
+        harm=harm,
     )

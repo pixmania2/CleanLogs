@@ -11,6 +11,4 @@ class Alert:
     resolved_at: datetime | None = None
 
     def summary(self) -> str:
-        if self.resolved_at:
-            return f"Resolved: {self.operation} on {self.service}"
-        return f"{self.reason}: {self.operation} on {self.service}"
+        return f"{self.service}, {self.operation}: {self.reason}"

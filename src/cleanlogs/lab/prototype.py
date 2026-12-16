@@ -6,7 +6,8 @@ day at once.
 """
 
 import warnings
-from datetime import datetime
+from collections import defaultdict
+from datetime import UTC, datetime
 
 import numpy as np
 from scipy.stats import genpareto, linregress
@@ -14,6 +15,7 @@ from sklearn.cluster import KMeans
 from sklearn.exceptions import ConvergenceWarning
 
 from cleanlogs.detector.alerts import Alert
+from cleanlogs.detector.signals import Batch, Span
 
 BIN_SECONDS = 10
 STEPS_PER_BIN = 15  # Windows moved one minute at a time over 15-minute bins.
@@ -63,35 +65,54 @@ def is_drifting(latencies: np.ndarray) -> bool:
     return overall.slope > np.percentile(slopes, QUANTILE) and overall.pvalue < 0.05
 
 
-class PrototypeMonitor:
+class PrototypeDetector:
     """Opens an alert when a rule starts to match, and resolves it when the rule stops."""
 
     def __init__(self) -> None:
-        self._latencies: dict[tuple[str, str], list[float]] = {}
-        self._error_rates: dict[tuple[str, str], list[float]] = {}
+        self._bin_ends_at: float | None = None
+        self._bin: dict[tuple[str, str], list[Span]] = defaultdict(list)
+        self._latencies: dict[tuple[str, str], list[float]] = defaultdict(list)
+        self._error_rates: dict[tuple[str, str], list[float]] = defaultdict(list)
         self._active: dict[tuple[str, str, str], Alert] = {}
 
-    def update(
-        self, now: datetime, service: str, operation: str, latency_ms: float, error_rate: float
-    ) -> list[Alert]:
-        """Judge one operation's newest bin, and return the alerts that opened or resolved."""
-        latencies = self._latencies.setdefault((service, operation), [])
-        error_rates = self._error_rates.setdefault((service, operation), [])
-        latencies.append(latency_ms)
+    def update(self, now: float, batch: Batch) -> list[Alert]:
+        """Return the alerts that opened or resolved, once every BIN_SECONDS."""
+        for span in batch.spans:
+            if not span.background:
+                self._bin[span.service, span.operation].append(span)
+        if self._bin_ends_at is None:
+            self._bin_ends_at = now + BIN_SECONDS
+        if now < self._bin_ends_at:
+            return []
+        self._bin_ends_at += BIN_SECONDS
+        finished, self._bin = self._bin, defaultdict(list)
+        return [
+            alert
+            for (service, operation), spans in finished.items()
+            for alert in self._judge(now, service, operation, spans)
+        ]
+
+    def _judge(self, now: float, service: str, operation: str, spans: list[Span]) -> list[Alert]:
+        latency = float(np.mean([span.duration_ms for span in spans]))
+        error_rate = float(np.mean([span.error for span in spans]))
+        latencies = self._latencies[service, operation]
+        error_rates = self._error_rates[service, operation]
+        latencies.append(latency)
         error_rates.append(error_rate)
         matches = {
-            "Latency spike": latency_ms > spike_threshold(np.array(latencies)),
+            "Latency spike": latency > spike_threshold(np.array(latencies)),
             "Latency drift": is_drifting(np.array(latencies)),
             "Error surge": error_rate > error_threshold(np.array(error_rates)),
         }
         changed = []
+        time = datetime.fromtimestamp(now, UTC)
         for rule, matched in matches.items():
             key = (service, operation, rule)
             if matched and key not in self._active:
-                self._active[key] = Alert(service, operation, rule, now)
+                self._active[key] = Alert(service, operation, rule, time)
                 changed.append(self._active[key])
             elif not matched and key in self._active:
                 alert = self._active.pop(key)
-                alert.resolved_at = now
+                alert.resolved_at = time
                 changed.append(alert)
         return changed

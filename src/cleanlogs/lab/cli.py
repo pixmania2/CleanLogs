@@ -19,7 +19,7 @@ def run_scenarios(scenarios: list[Scenario], repeat: int, folder: Path) -> int:
     failures = 0
     say("Starting the stack")
     compose("up", "--build", "--detach", "--wait")
-    # The lab would otherwise send its own alerts to Slack.
+    # It would otherwise announce every injected fault.
     compose("stop", "detector")
     try:
         seed_old_orders()

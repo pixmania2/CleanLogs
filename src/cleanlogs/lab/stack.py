@@ -3,7 +3,6 @@
 import os
 import subprocess
 import time
-from datetime import UTC, datetime
 
 import httpx
 
@@ -46,9 +45,9 @@ def clickhouse(sql: str, **parameters: str) -> str:
     return response.text
 
 
-def now() -> datetime:
+def now() -> float:
     """The stack's own clock, because Docker's virtual machine can drift from the host."""
-    return datetime.fromtimestamp(float(clickhouse("SELECT toFloat64(now64(6))")), UTC)
+    return float(clickhouse("SELECT toFloat64(now64(6))"))
 
 
 def toxiproxy(method: str, path: str, body: dict | None = None) -> None:

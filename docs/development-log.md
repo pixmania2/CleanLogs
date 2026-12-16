@@ -48,6 +48,8 @@ Three faults did not do what their names said, and only measuring them showed it
 | CPU limit | Payments slowed only to about 200 ms | Halved the limit. The 95th percentile went from 110 ms to 715 ms |
 | Memory leak | One failed order in two minutes. Docker let the service use swap, so it never ran out of memory | Made the leak faster, so the service is killed. Only this scenario was recorded again |
 
+CI also caught a startup race that had never appeared locally. On first start, ClickHouse runs a temporary server to create its database. That server passed the health check, then restarted just as the collector tried to connect, and the collector exited. The health check now uses an address that only the real server answers.
+
 Before the memory leak was fixed, the fixed threshold scored 6 of 12 faults. Afterwards it scored 7 of 12. The change came from repairing the fault, not from tuning the detector.
 
 **What the first scorecard showed:** the 2025 detector matched 11 of 12 faults, which looks excellent. It also raised alerts in every harmless run, and only 38 of its 151 alerts were right. The fixed threshold raised no false alarms but missed five faults. A row for harmless runs was added to the scorecard so that the first number cannot be read alone.

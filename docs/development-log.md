@@ -34,7 +34,7 @@ The last one was the most valuable find. The end-to-end test had already passed 
 
 ## Phase 2: Fault lab and scorecard
 
-**16 December 2026** · [Commits](https://github.com/pixmania2/CleanLogs/compare/4672c39...phase-2-fault-lab)
+**16 December 2026** · [Commits](https://github.com/pixmania2/CleanLogs/compare/4672c39...cf8ce97)
 
 **Goal:** 12 repeatable faults, and one command that produces a scorecard.
 
@@ -59,3 +59,40 @@ Before the memory leak was fixed, the fixed threshold scored 6 of 12 faults. Aft
 - Each scenario has been recorded once, so the scores have no ranges yet.
 - With a slow payment provider, orders waited far longer than the provider's delay: a median of 23 seconds for a 2.5 second fault. The reason has not been confirmed.
 - Neither baseline looks at work done from Kafka, so the slow delivery consumer goes unseen.
+
+## Phase 3: Detection and incidents
+
+**16 December 2026**
+
+**Goal:** meet the detection targets, with one fault opening one incident.
+
+**Built:** three detectors, incidents that open, can be acknowledged and resolve, and messages to Slack and ServiceNow. See [how detection works](detection.md). The Slack and ServiceNow messages have only been tested against stand-ins so far.
+
+Building them exposed two mistakes in the Phase 2 fault lab:
+
+| Problem | Cause | Fix |
+| --- | --- | --- |
+| The broken event fault harmed nobody. All 358 orders were delivered | Python accepted both the old and the new spelling of the field | The release now renames the field to something no service knows, and 92% of orders are not delivered |
+| The slow delivery fault was noticed 27 seconds before it began | The faulty version read from Kafka as soon as it started, before the fault was counted | Versions that read from Kafka now start when the fault does |
+
+So one row of the first scorecard was wrong: the fixed threshold had missed four real faults, not five. The lab now measures what customers experience and rejects a fault that does no harm.
+
+All scenarios were then recorded again, with logs, work from Kafka and a fourth harmless scenario. Replays now also include the seconds that telemetry takes to arrive, so detection times are longer than in the first scorecard.
+
+**What the new scorecard showed:**
+
+| Measure | Fixed threshold | 2025 prototype | CleanLogs |
+| --- | --- | --- | --- |
+| Faults detected | 7 of 12 | 11 of 12 | 12 of 12 |
+| Correct alerts | 15 of 15 | 54 of 111 | 35 of 36 |
+| Harmless runs without an alert | 4 of 4 | 1 of 4 | 4 of 4 |
+
+No single detector found all 12 faults. The detectors were tuned on eight faults, then scored once on the four that were held back, and found all four. One of those four, the broken event release, was repaired during this phase, so it was less of a surprise than the others.
+
+The one wrong alert named the payment provider while the payment service was short of CPU. It was left as it is, because adjusting the detector after seeing the result would make the held-back test worthless.
+
+**Still open:**
+
+- The target of at most one false incident a day needs a 24-hour run without faults. The recordings contain only 25 such minutes.
+- Each scenario has still been recorded only once with the new detectors.
+- The long waits with a slow payment provider are still unexplained.

@@ -77,6 +77,8 @@ Building them exposed two mistakes in the Phase 2 fault lab:
 
 So one row of the first scorecard was wrong: the fixed threshold had missed four real faults, not five. The lab now measures what customers experience and rejects a fault that does no harm.
 
+CI then failed for a good reason. The end-to-end test sent 400 orders as fast as it could, the restaurant fell 4.4 seconds behind, and the detector reported it. The detector was right, so the test now sends orders at a pace the restaurant can handle.
+
 All scenarios were then recorded again, with logs, work from Kafka and a fourth harmless scenario. Replays now also include the seconds that telemetry takes to arrive, so detection times are longer than in the first scorecard.
 
 **What the new scorecard showed:**

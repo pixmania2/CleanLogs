@@ -1,3 +1,4 @@
+import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
@@ -24,20 +25,26 @@ def place_orders(count: int) -> None:
             assert response.status_code == 201
 
 
+def place_healthy_orders() -> None:
+    """A pace the restaurant can keep up with. A flood would build a queue, which is a problem."""
+    place_orders(10)
+    time.sleep(2)
+
+
 def unresolved_incidents() -> list[dict]:
     incidents = httpx.get(f"{DETECTOR_URL}/incidents").json()
     return [incident for incident in incidents if incident["status"] != "resolved"]
 
 
 def all_healthy() -> bool:
-    place_orders(10)
+    place_healthy_orders()
     return not unresolved_incidents()
 
 
 def test_slow_provider_opens_one_incident_that_resolves():
     # The detector first has to learn what is normal, and a cold start can look like a problem.
     for _ in range(40):
-        place_orders(10)
+        place_healthy_orders()
     wait_until(all_healthy, 180, "the stack did not settle")
 
     with slow_payment_provider(milliseconds=2500):

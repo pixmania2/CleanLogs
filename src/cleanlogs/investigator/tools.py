@@ -12,6 +12,7 @@ from typing import Any, Literal
 from cleanlogs.investigator.evidence import Evidence
 
 MAX_ROWS = 40
+OUT_OF_CALLS = "No tool calls are left. Submit your answer now."
 MAX_TEXT = 300
 BASELINE_SECONDS = 300
 # A problem starts a little before it is noticed. This time belongs to neither period.
@@ -215,8 +216,11 @@ def change(before: int, now: int, values: Sequence[float]) -> str:
 
 
 class Tools:
-    def __init__(self, query: Query, period: Period, evidence: Evidence) -> None:
+    def __init__(
+        self, query: Query, period: Period, evidence: Evidence, max_calls: int = 1000
+    ) -> None:
         self._query = query
+        self._calls_left = max_calls
         self._period = period
         self._evidence = evidence
 
@@ -305,7 +309,12 @@ class Tools:
         return f"{at - self._period.detected_at:+.0f} s"
 
     def _run(self, sql: str, **parameters: Any) -> Sequence[Sequence[Any]]:
+        self._calls_left -= 1
+        if self._calls_left < 0:
+            return []
         return self._query(sql, self._period.parameters() | {"limit": MAX_ROWS} | parameters)
 
     def _report(self, lines: Any) -> str:
+        if self._calls_left < 0:
+            return OUT_OF_CALLS
         return self._evidence.add([clean(line) for line in lines])

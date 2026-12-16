@@ -1,109 +1,109 @@
-from types import SimpleNamespace
+import asyncio
+import json
 
-from cleanlogs.investigator import investigator
+import pytest
+
+from cleanlogs.investigator.answer import Answer, Submission
+from cleanlogs.investigator.claude_code import command, environment, read_events
 from cleanlogs.investigator.evidence import Evidence
-from cleanlogs.investigator.investigator import Investigator
-from cleanlogs.investigator.tools import Period, Tools
+from cleanlogs.investigator.server import Desk, build_server
+from cleanlogs.investigator.tools import OUT_OF_CALLS, Period, Tools
 
-USAGE = SimpleNamespace(
-    input_tokens=1000,
-    cache_creation_input_tokens=0,
-    cache_read_input_tokens=0,
-    output_tokens=100,
-)
 ROW = ("payment-service", "ERROR", "", 0, 95, 985, "/ by zero")
+GOOD = ("The error appeared 95 times", ["E1"])
+BAD = ("Latency rose to 900 ms", ["E1"])
 
 
-class FakeClaude:
-    """Plays back prepared turns, and keeps what it was sent."""
-
-    def __init__(self, *turns: list[tuple[str, dict]], stop_reason: str = "tool_use") -> None:
-        self._turns = iter(turns)
-        self._stop_reason = stop_reason
-        self.last_message: dict = {}
-        self.beta = SimpleNamespace(messages=self)
-
-    def create(self, **request) -> SimpleNamespace:
-        self.last_message = request["messages"][-1]
-        calls = next(self._turns)
-        content = [
-            SimpleNamespace(type="tool_use", id=f"call-{n}", name=name, input=given)
-            for n, (name, given) in enumerate(calls)
-        ]
-        return SimpleNamespace(
-            content=content, usage=USAGE, model="claude", stop_reason=self._stop_reason
-        )
-
-
-def answer(*claims: tuple[str, list[str]]) -> tuple[str, dict]:
+def answer(*claims: tuple[str, list[str]]) -> dict:
     cause = {
         "component": "payment-service",
         "type": "bad release",
         "explanation": "A new version divides by zero.",
         "claims": [{"statement": text, "evidence": lines} for text, lines in claims],
     }
-    return "submit_answer", {"causes": [cause], "next_step": "Roll back."}
+    return {"causes": [cause], "next_step": "Roll back."}
 
 
-def investigate(claude: FakeClaude):
+@pytest.fixture
+def call(tmp_path):
+    """Call a tool through the MCP server, and return its text."""
     evidence = Evidence()
-    tools = Tools(lambda sql, parameters: [ROW], Period(1000, 1060), evidence)
-    return Investigator(claude, tools, evidence).investigate("Payments fail.")
+    tools = Tools(lambda sql, parameters: [ROW], Period(1000, 1060), evidence, max_calls=2)
+    server = build_server(tools, Desk(evidence, tmp_path / "answer.json"))
+
+    def use(name: str, **arguments) -> str:
+        return asyncio.run(server.call_tool(name, arguments)).content[0].text
+
+    return use
 
 
-GOOD = answer(("The error appeared 95 times", ["E1"]))
-BAD = answer(("The error appeared 95 times", ["E1"]), ("Latency rose to 900 ms", ["E1"]))
-LOOK = ("search_logs", {"service": "payment-service"})
+def submitted(tmp_path) -> Submission:
+    return Submission.model_validate_json((tmp_path / "answer.json").read_text())
 
 
-def test_supported_answer_is_accepted():
-    result = investigate(FakeClaude([LOOK], [GOOD]))
+def test_supported_answer_is_accepted(call, tmp_path):
+    assert call("search_logs").startswith("[E1] payment-service ERROR")
+    call("submit_answer", answer=answer(GOOD))
 
-    assert result.answer.causes[0].component == "payment-service"
-    assert result.tools_used == ["search_logs"]
-    assert result.stopped_because == "answered"
-    assert round(result.dollars, 6) == 0.012
+    assert submitted(tmp_path) == Submission(answer=answer(GOOD), removed_claims=[])
 
 
-def test_unsupported_claim_is_sent_back_for_correction():
-    claude = FakeClaude([LOOK], [BAD], [GOOD])
+def test_unsupported_claim_is_sent_back_then_removed(call, tmp_path):
+    call("search_logs")
+    for _ in range(2):
+        with pytest.raises(Exception, match="The evidence does not contain 900"):
+            call("submit_answer", answer=answer(GOOD, BAD))
+        assert not (tmp_path / "answer.json").exists()
 
-    result = investigate(claude)
+    call("submit_answer", answer=answer(GOOD, BAD))
 
-    [sent_back] = claude.last_message["content"]
-    assert sent_back["is_error"]
-    assert "The evidence does not contain 900" in sent_back["content"]
-    assert result.removed_claims == []
-
-
-def test_claim_that_stays_unsupported_is_removed():
-    result = investigate(FakeClaude([LOOK], [BAD], [BAD], [BAD]))
-
-    assert len(result.removed_claims) == 1
-    assert [c.statement for c in result.answer.causes[0].claims] == ["The error appeared 95 times"]
+    assert submitted(tmp_path).answer == Answer.model_validate(answer(GOOD))
+    assert len(submitted(tmp_path).removed_claims) == 1
 
 
-def test_wrong_tool_input_is_reported_back():
-    claude = FakeClaude([("find_traces", {"service": "order-service"})], [GOOD], [GOOD], [GOOD])
-
-    result = investigate(claude)
-
-    assert result.answer.causes == []
+def test_tool_calls_are_limited(call):
+    call("search_logs")
+    call("search_logs")
+    assert call("search_logs") == OUT_OF_CALLS
 
 
-def test_investigation_stops_at_its_limits(monkeypatch):
-    monkeypatch.setattr(investigator, "MAX_TURNS", 2)
-    claude = FakeClaude(*[[LOOK]] * 10)
+def events(tools: list[str]) -> str:
+    used = {"type": "tool_use", "name": "mcp__cleanlogs__search_logs"}
+    lines = [
+        {"type": "system", "subtype": "init", "tools": tools},
+        {"type": "assistant", "message": {"content": [used]}},
+        {
+            "type": "result",
+            "result": "Done",
+            "duration_ms": 2000,
+            "total_cost_usd": 0.5,
+            "usage": {"input_tokens": 10, "output_tokens": 5, "service_tier": "standard"},
+            "modelUsage": {"claude": {}},
+        },
+    ]
+    return "\n".join(map(json.dumps, lines))
 
-    result = investigate(claude)
 
-    assert result.answer is None
-    assert result.stopped_because == "limit"
-    assert len(result.tools_used) == 4
-    assert claude.last_message["content"][-1]["text"] == investigator.ANSWER_NOW
+def test_events_show_what_the_investigation_took():
+    outcome = read_events(events(["mcp__cleanlogs__search_logs"]), None)
+
+    assert outcome.tools_used == ["search_logs"]
+    assert (outcome.tokens, outcome.seconds) == (15, 2)
+    assert outcome.problem == "Done"
 
 
-def test_refusal_ends_the_investigation():
-    result = investigate(FakeClaude([], stop_reason="refusal"))
+@pytest.mark.parametrize("tools", [["mcp__cleanlogs__search_logs", "Read"], []])
+def test_result_is_refused_if_claude_had_other_tools(tools):
+    with pytest.raises(RuntimeError, match="wrong tools"):
+        read_events(events(tools), None)
 
-    assert (result.answer, result.stopped_because) == (None, "refusal")
+
+def test_claude_starts_without_files_or_settings(monkeypatch, tmp_path):
+    monkeypatch.setattr("shutil.which", lambda name: name)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "outer")
+
+    started = command(Period(1000, 1060), "recordings", tmp_path / "answer.json")
+
+    assert started[started.index("--tools") + 1] == ""
+    assert {"--restricted", "--strict-mcp-config"} <= set(started)
+    assert "CLAUDE_CODE_SESSION_ID" not in environment()

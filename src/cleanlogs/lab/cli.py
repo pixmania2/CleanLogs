@@ -63,7 +63,7 @@ def main() -> None:
     score = commands.add_parser("score", help="score earlier recordings again")
     score.add_argument("folder", type=Path)
     investigate = commands.add_parser(
-        "investigate", help="ask Claude for the causes of recorded faults, which costs money"
+        "investigate", help="ask Claude for the causes of recorded faults, using your Claude plan"
     )
     investigate.add_argument("folder", type=Path)
     investigate.add_argument("scenario", nargs="*", metavar="SCENARIO")

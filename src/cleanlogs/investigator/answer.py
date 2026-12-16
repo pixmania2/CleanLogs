@@ -56,3 +56,10 @@ class Cause(Strict):
 class Answer(Strict):
     causes: list[Cause] = Field(description="One to three possible causes, the likeliest first.")
     next_step: str = Field(description="The first thing a person should check or do.")
+
+
+class Submission(BaseModel):
+    """An accepted answer, with the claims that had to be removed from it."""
+
+    answer: Answer
+    removed_claims: list[str]

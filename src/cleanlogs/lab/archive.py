@@ -17,15 +17,12 @@ TIME_COLUMNS = {
 }
 
 
-def connect(database: str = "cleanlogs", read_only: bool = False) -> Client:
-    """A read-only connection also limits how long a query may run and how much it may return."""
-    limits = {"max_execution_time": 20, "max_result_rows": 1000, "readonly": 1}
+def connect(database: str = "cleanlogs") -> Client:
     return clickhouse_connect.get_client(
         host="localhost",
         username="cleanlogs",
         password=clickhouse_password(),
         database=database,
-        settings=limits if read_only else {},
     )
 
 
@@ -49,8 +46,8 @@ def save_telemetry(recording: Recording, path: Path) -> None:
         )
 
 
-def load_telemetry(path: Path) -> Client:
-    """Put one recording in a database of its own, and return a read-only connection to it."""
+def load_telemetry(path: Path) -> None:
+    """Put one recording in a database of its own, replacing the previous one."""
     client = connect()
     client.command(f"CREATE DATABASE IF NOT EXISTS {DATABASE}")
     for table, file in files_of(path).items():
@@ -60,4 +57,3 @@ def load_telemetry(path: Path) -> Client:
             f" ORDER BY {order} EMPTY AS SELECT * FROM cleanlogs.{table}"
         )
         client.raw_insert(f"{DATABASE}.{table}", insert_block=file.read_bytes(), fmt="Parquet")
-    return connect(DATABASE, read_only=True)

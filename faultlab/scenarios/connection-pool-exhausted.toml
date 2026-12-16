@@ -1,0 +1,10 @@
+description = "An unfinished transaction locks the payments table, so waiting requests use up the connection pool."
+affects = ["order-service", "payment-service"]
+
+[cause]
+service = "postgres"
+type = "table lock"
+
+[action]
+kind = "table-lock"
+table = "payments.payments"

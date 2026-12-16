@@ -21,3 +21,6 @@ target/
 # Editors
 .idea/
 .vscode/
+
+# Fault lab recordings
+runs/

@@ -1,0 +1,11 @@
+description = "A delivery release handles one order per second, so orders queue up in Kafka."
+affects = ["delivery-service"]
+
+[cause]
+service = "delivery-service"
+type = "consumer lag"
+
+[action]
+kind = "release"
+service = "delivery"
+patch = "slow-delivery-consumer"

@@ -15,12 +15,16 @@ dependencies = [
     "opentelemetry-instrumentation-fastapi>=0.67b1",
     "opentelemetry-instrumentation-logging>=0.67b1",
     "opentelemetry-instrumentation-psycopg>=0.67b1",
+    "opentelemetry-instrumentation-system-metrics>=0.67b1",
     "psycopg[binary,pool]>=3.3",
     "uvicorn>=0.58",
 ]
 
+[project.scripts]
+faultlab = "cleanlogs.lab.cli:main"
+
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = ["numpy", "pytest", "ruff", "scikit-learn", "scipy"]
 
 [build-system]
 requires = ["uv_build>=0.13.16,<0.14"]

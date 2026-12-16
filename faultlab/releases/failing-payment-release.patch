@@ -1,0 +1,11 @@
+--- a/java/payment/src/main/java/dev/cleanlogs/payment/PaymentService.java
++++ b/java/payment/src/main/java/dev/cleanlogs/payment/PaymentService.java
+@@ -24,6 +24,8 @@
+         if (payment.status() != PaymentStatus.PENDING) {
+             return payment;
+         }
++        long instalments = payment.amountCents() / 2000;
++        log.info("Order {} can be paid in parts of {}", orderId, payment.amountCents() / instalments);
+         boolean approved = provider.charge(orderId, payment.amountCents());
+         PaymentStatus status = approved ? PaymentStatus.CAPTURED : PaymentStatus.DECLINED;
+         payments.updateStatus(orderId, status);

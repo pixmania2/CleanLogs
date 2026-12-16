@@ -1,0 +1,13 @@
+description = "Every connection to the restaurant service is cut off after 500 bytes, often halfway through an answer."
+affects = ["order-service"]
+held_back = true
+
+[cause]
+service = "restaurant-service"
+type = "dropped connections"
+
+[action]
+kind = "network"
+proxy = "restaurant"
+toxic = "limit_data"
+attributes = { bytes = 500 }

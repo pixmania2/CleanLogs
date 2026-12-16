@@ -1,0 +1,9 @@
+description = "The index behind a customer's order history is dropped."
+affects = ["order-service"]
+
+[cause]
+service = "order-service"
+type = "missing index"
+
+[action]
+kind = "dropped-index"

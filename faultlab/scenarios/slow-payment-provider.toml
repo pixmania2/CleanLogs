@@ -1,0 +1,12 @@
+description = "The payment provider takes 2.5 seconds longer to answer."
+affects = ["order-service", "payment-service"]
+
+[cause]
+service = "payment-provider"
+type = "slow dependency"
+
+[action]
+kind = "network"
+proxy = "payment-provider"
+toxic = "latency"
+attributes = { latency = 2500 }

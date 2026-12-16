@@ -1,0 +1,18 @@
+--- a/src/cleanlogs/restaurant/app.py
++++ b/src/cleanlogs/restaurant/app.py
+@@ -17,6 +17,9 @@
+     "spice-route": {"paneer-tikka": 1150, "dal-makhani": 950, "garlic-naan": 300},
+     "noodle-bar": {"ramen": 1350, "gyoza": 700, "party-platter": 12000},
+ }
++
++RECEIPT_BYTES = 4_000_000
++receipts: list[bytes] = []
+ 
+ log = logging.getLogger(__name__)
+ 
+@@ -73,4 +76,5 @@
+     menu = MENUS.get(restaurant_id, {})
+     if any(item.item_id not in menu for item in request.items):
+         raise HTTPException(404, "Unknown restaurant or menu item")
++    receipts.append(request.model_dump_json().encode().ljust(RECEIPT_BYTES))
+     return Quote(total_cents=sum(menu[item.item_id] * item.quantity for item in request.items))

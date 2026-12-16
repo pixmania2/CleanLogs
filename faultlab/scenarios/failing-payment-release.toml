@@ -1,0 +1,11 @@
+description = "A payment release throws an error for orders under 20.00."
+affects = ["order-service", "payment-service"]
+
+[cause]
+service = "payment-service"
+type = "bad release"
+
+[action]
+kind = "release"
+service = "payment"
+patch = "failing-payment-release"

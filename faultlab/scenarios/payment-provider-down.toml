@@ -1,0 +1,10 @@
+description = "The payment provider cannot be reached."
+affects = ["order-service", "payment-service"]
+
+[cause]
+service = "payment-provider"
+type = "dependency down"
+
+[action]
+kind = "outage"
+proxy = "payment-provider"

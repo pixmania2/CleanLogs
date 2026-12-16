@@ -1,0 +1,12 @@
+description = "The payment service is limited to a twentieth of a CPU."
+affects = ["order-service", "payment-service"]
+held_back = true
+
+[cause]
+service = "payment-service"
+type = "CPU limit"
+
+[action]
+kind = "cpu-limit"
+service = "payment"
+cpus = 0.05

@@ -1,0 +1,12 @@
+description = "Every message from Postgres to the payment service arrives 300 ms late."
+affects = ["order-service", "payment-service"]
+
+[cause]
+service = "postgres"
+type = "network delay"
+
+[action]
+kind = "network"
+proxy = "postgres"
+toxic = "latency"
+attributes = { latency = 300 }

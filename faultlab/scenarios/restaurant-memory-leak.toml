@@ -1,0 +1,12 @@
+description = "A restaurant release keeps every quote in memory until the service is killed."
+affects = ["order-service", "restaurant-service"]
+held_back = true
+
+[cause]
+service = "restaurant-service"
+type = "memory leak"
+
+[action]
+kind = "release"
+service = "restaurant"
+patch = "restaurant-memory-leak"

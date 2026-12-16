@@ -1,0 +1,12 @@
+description = "A restaurant release renames the fields of its events, so accepted orders are never delivered."
+affects = ["restaurant-service", "order-service", "delivery-service", "notification-service"]
+held_back = true
+
+[cause]
+service = "restaurant-service"
+type = "broken event format"
+
+[action]
+kind = "release"
+service = "restaurant"
+patch = "broken-event-format"

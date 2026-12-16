@@ -1,0 +1,5 @@
+description = "The payment service is released again without changes."
+
+[action]
+kind = "release"
+service = "payment"

@@ -1,0 +1,4 @@
+description = "Traffic more than doubles, which the platform can handle."
+
+[action]
+kind = "traffic-peak"

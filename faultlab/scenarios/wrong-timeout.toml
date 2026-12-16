@@ -1,0 +1,11 @@
+description = "A payment release gives the provider 40 ms to answer, when it needs about 50 ms."
+affects = ["order-service", "payment-service"]
+
+[cause]
+service = "payment-service"
+type = "wrong setting"
+
+[action]
+kind = "release"
+service = "payment"
+settings = { SPRING_HTTP_CLIENTS_READ_TIMEOUT = "40ms" }

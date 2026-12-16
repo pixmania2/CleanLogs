@@ -27,7 +27,7 @@ That result set the direction: **no detector counts as working until it has been
 | All Java order tests failed because a table did not exist | The test database replaced the connection URL, and the schema name in it was lost | Set the schema on the connection pool |
 | The stack did not start on a PC that already used port 5432 | Compose published ports that nothing outside the stack needed | Stopped publishing Postgres and Kafka |
 | Java services ran but were marked unhealthy | The slim base image had no `wget` for the health check | Moved to the Alpine image, which includes it |
-| No logs arrived from the Python services | A setting copied from older documentation now turns log export off | Removed the setting |
+| No logs arrived from the Python services | A setting that older versions needed now turns log export off | Removed the setting |
 | Payment provider calls landed in other orders' traces | Java's HTTP client asked for an HTTP/2 upgrade that the Python server did not support | Switched to Apache HttpClient |
 
 The last one was the most valuable find. The end-to-end test had already passed its tracing check, because one order on a fresh connection looked right. Counting provider calls per trace showed the truth: 67 traces had none, and some had ten. A test now sends ten orders over shared connections and checks that each trace has exactly one call.

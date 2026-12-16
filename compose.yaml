@@ -4,6 +4,8 @@ x-telemetry: &telemetry
   OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
   OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
   OTEL_METRIC_EXPORT_INTERVAL: 15000
+  OTEL_BSP_SCHEDULE_DELAY: 1000
+  OTEL_BLRP_SCHEDULE_DELAY: 1000
 
 x-java-service: &java-service
   healthcheck:
@@ -136,11 +138,18 @@ services:
       OTEL_SERVICE_NAME: detector
       CLICKHOUSE_HOST: clickhouse
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-cleanlogs}
+      POSTGRES_HOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cleanlogs}
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      SERVICENOW_URL: ${SERVICENOW_URL:-}
+      SERVICENOW_USER: ${SERVICENOW_USER:-}
+      SERVICENOW_PASSWORD: ${SERVICENOW_PASSWORD:-}
     ports:
       - "127.0.0.1:8090:8000"
     depends_on:
       clickhouse:
+        condition: service_healthy
+      postgres:
         condition: service_healthy
     mem_limit: 256m
 

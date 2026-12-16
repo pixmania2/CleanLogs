@@ -95,6 +95,8 @@ async def event_bus(
         group_id=group_id,
         auto_offset_reset="earliest",
         enable_auto_commit=False,
+        # Otherwise a quiet partition can hold back messages from the others for half a second.
+        fetch_max_wait_ms=50,
     )
     async with AIOKafkaProducer(bootstrap_servers=servers) as producer, consumer:
         task = asyncio.create_task(_consume(consumer, make_handler(EventBus(producer))))

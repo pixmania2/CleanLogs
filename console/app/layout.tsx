@@ -24,7 +24,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO }} />
       </head>
-      <body>{children}</body>
+      {/* Browser extensions such as Grammarly add attributes to the body before React loads. */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

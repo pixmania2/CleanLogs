@@ -46,7 +46,11 @@ def test_supported_answer_is_accepted(call, tmp_path):
     assert call("search_logs").startswith("[E1] payment-service ERROR")
     call("submit_answer", answer=answer(GOOD))
 
-    assert submitted(tmp_path) == Submission(answer=answer(GOOD), removed_claims=[])
+    result = submitted(tmp_path)
+    assert result.answer == Answer.model_validate(answer(GOOD))
+    assert result.removed_claims == []
+    assert list(result.evidence) == ["E1"]
+    assert result.evidence["E1"].startswith("payment-service ERROR")
 
 
 def test_unsupported_claim_is_sent_back_then_removed(call, tmp_path):

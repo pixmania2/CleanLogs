@@ -63,3 +63,5 @@ class Submission(BaseModel):
 
     answer: Answer
     removed_claims: list[str]
+    # The text of every line that a claim names, so that a reader can check it later.
+    evidence: dict[str, str] = {}

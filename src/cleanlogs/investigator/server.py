@@ -42,7 +42,15 @@ class Desk:
             raise ToolError(
                 "Correct or leave out these claims, then submit again:\n" + "\n".join(problems)
             )
-        submission = Submission(answer=self._supported(answer), removed_claims=problems)
+        supported = self._supported(answer)
+        named = {
+            ref for cause in supported.causes for claim in cause.claims for ref in claim.evidence
+        }
+        submission = Submission(
+            answer=supported,
+            removed_claims=problems,
+            evidence={ref: self._evidence.get(ref) for ref in named},
+        )
         self._output.write_text(submission.model_dump_json(), encoding="utf-8")
         return "Accepted. The investigation is finished."
 

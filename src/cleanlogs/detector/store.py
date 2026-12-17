@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
 from cleanlogs.detector.incidents import Incident, Status
+from cleanlogs.investigator.claude_code import Outcome
 
 TABLES = """
 CREATE TABLE IF NOT EXISTS incidents (
@@ -16,6 +17,10 @@ CREATE TABLE IF NOT EXISTS incidents (
     acknowledged_at timestamptz,
     resolved_at     timestamptz,
     alerts          jsonb NOT NULL
+);
+CREATE TABLE IF NOT EXISTS investigations (
+    incident_id uuid PRIMARY KEY REFERENCES incidents,
+    outcome     jsonb NOT NULL
 )
 """
 
@@ -45,6 +50,22 @@ class IncidentStore:
     async def get(self, incident_id: UUID) -> Incident | None:
         found = await self._find("WHERE id = %s", incident_id)
         return found[0] if found else None
+
+    async def save_investigation(self, incident_id: UUID, outcome: Outcome) -> None:
+        async with self._pool.connection() as connection:
+            await connection.execute(
+                "INSERT INTO investigations VALUES (%s, %s)"
+                " ON CONFLICT (incident_id) DO UPDATE SET outcome = EXCLUDED.outcome",
+                (incident_id, Jsonb(outcome.model_dump(mode="json"))),
+            )
+
+    async def investigation(self, incident_id: UUID) -> Outcome | None:
+        async with self._pool.connection() as connection:
+            cursor = await connection.execute(
+                "SELECT outcome FROM investigations WHERE incident_id = %s", (incident_id,)
+            )
+            row = await cursor.fetchone()
+        return Outcome(**row[0]) if row else None
 
     async def _find(self, condition: str, value: object) -> list[Incident]:
         async with (

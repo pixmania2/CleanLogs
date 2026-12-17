@@ -2,7 +2,7 @@
 
 CleanLogs breaks a food delivery platform on purpose, finds the cause with an AI investigator, and publishes how often it is right.
 
-> **Status:** early development. The platform, the fault lab and detection work today. The AI investigator works on recorded faults, and live incidents come next. See the [plan](docs/plan.md).
+> **Status:** early development. The platform, the fault lab, detection and the AI investigator work today. A console comes next. See the [plan](docs/plan.md).
 
 ## What works today
 
@@ -82,6 +82,14 @@ uv run faultlab run
 ```
 
 Name one or more scenarios for a shorter run, such as `uv run faultlab run missing-index`. Recordings and the scorecard are saved in `runs/`.
+
+## Investigate an incident
+
+Ask Claude for the cause of the latest incident. This needs [uv](https://docs.astral.sh/uv/) and [Claude Code](https://code.claude.com/docs/en/overview), signed in, and counts towards your Claude plan:
+
+```bash
+uv run investigate
+```
 
 ## Tests
 

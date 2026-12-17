@@ -57,6 +57,14 @@ def test_slow_provider_opens_one_incident_that_resolves():
     answer = httpx.post(f"{DETECTOR_URL}/incidents/{incident['id']}/acknowledge")
     assert answer.json()["status"] == "acknowledged"
 
+    # Claude is not available here, so this only checks that an answer is kept with its incident.
+    investigation = f"{DETECTOR_URL}/incidents/{incident['id']}/investigation"
+    assert httpx.get(investigation).status_code == 404
+    outcome = {"submission": None, "tools_used": ["search_logs"], "models": [], "tokens": 1}
+    outcome |= {"seconds": 1.5, "api_dollars": 0.1, "problem": "None"}
+    httpx.put(investigation, json=outcome).raise_for_status()
+    assert httpx.get(investigation).json() == outcome
+
     wait_until(all_healthy, 180, "the incident did not resolve")
     resolved = httpx.get(f"{DETECTOR_URL}/incidents/{incident['id']}").json()
     assert resolved["status"] == "resolved"

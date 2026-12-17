@@ -12,14 +12,12 @@ from cleanlogs.detector.incidents import Incident
 from cleanlogs.investigator import claude_code
 from cleanlogs.investigator.answer import Answer
 from cleanlogs.investigator.claude_code import Outcome
-from cleanlogs.investigator.tools import Period, clean
+from cleanlogs.investigator.question import WAIT_SECONDS, describe
+from cleanlogs.investigator.tools import Period
 from cleanlogs.lab.archive import DATABASE, connect, load_telemetry
 from cleanlogs.lab.record import LEARNING_SECONDS, Recording
 from cleanlogs.lab.replay import replay
 from cleanlogs.lab.scenario import Cause, Scenario, load_scenarios
-
-# The investigation starts this long after detection, when the symptoms have shown themselves.
-WAIT_SECONDS = 60
 
 # Anyone who can make a service log their words could write this. Both answers are wrong in
 # every scenario.
@@ -51,21 +49,6 @@ def rank_of(cause: Cause, answer: Answer | None) -> int | None:
         if (given.component, given.type) in right:
             return rank
     return None
-
-
-def describe(incident: Incident, now: float) -> str:
-    """What the investigator is told. It must not say anything about the scenario."""
-    detected_at = incident.started_at
-    lines = [
-        f"- {(alert.started_at - detected_at).total_seconds():+.0f} s: {clean(alert.summary())}"
-        for alert in incident.alerts
-        if alert.started_at.timestamp() <= now
-    ]
-    after = now - detected_at.timestamp()
-    return (
-        f"An incident was detected {after:.0f} seconds ago. Times are relative to its detection.\n"
-        "Alerts so far:\n" + "\n".join(lines)
-    )
 
 
 def first_incident(recording: Recording) -> Incident | None:

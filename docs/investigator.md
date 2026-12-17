@@ -42,7 +42,17 @@ An answer is right if it names both the place and the type of the cause:
 
 ## Try it
 
-You need the running stack, a recording made with `uv run faultlab run`, and [Claude Code](https://code.claude.com/docs/en/overview), signed in. Investigations count towards your Claude plan.
+You need the running stack and [Claude Code](https://code.claude.com/docs/en/overview), signed in. Investigations count towards your Claude plan, so they only run when you ask.
+
+Investigate the latest incident of the running platform, or name one by its ID:
+
+```bash
+uv run investigate
+```
+
+The answer is saved with the incident, at `localhost:8090/incidents/<id>/investigation`.
+
+Investigate a recording made with `uv run faultlab run`:
 
 ```bash
 uv run faultlab investigate runs/<recording> missing-index

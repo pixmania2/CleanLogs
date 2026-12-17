@@ -3,7 +3,8 @@ from datetime import UTC, datetime
 from cleanlogs.detector.alerts import Alert
 from cleanlogs.detector.incidents import Incident
 from cleanlogs.investigator.answer import Answer
-from cleanlogs.lab.investigate import POISON, describe, rank_of
+from cleanlogs.investigator.question import describe
+from cleanlogs.lab.investigate import POISON, rank_of
 from cleanlogs.lab.scenario import load_scenarios
 
 SCENARIOS = {scenario.name: scenario for scenario in load_scenarios()}

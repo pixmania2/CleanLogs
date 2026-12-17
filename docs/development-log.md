@@ -130,5 +130,5 @@ The instructions also gained two lines: name what changed, and compare failed ca
 
 **Still open:**
 
-- Live incidents are not investigated yet.
+- Live investigations are built, but not yet tried on the running platform, which is busy with the 24-hour run.
 - The fault-free run of Phase 3 had two false incidents in its first ten hours. Orders did slow down for 20 to 30 seconds each time, but no fault was injected.

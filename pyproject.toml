@@ -23,6 +23,7 @@ dependencies = [
 
 [project.scripts]
 faultlab = "cleanlogs.lab.cli:main"
+investigate = "cleanlogs.investigator.cli:main"
 
 [dependency-groups]
 dev = ["numpy", "pytest", "ruff", "scikit-learn", "scipy"]

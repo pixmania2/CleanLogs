@@ -20,6 +20,7 @@ from cleanlogs.detector.outputs import Announcer, configured_outputs
 from cleanlogs.detector.signals import Batch
 from cleanlogs.detector.store import TABLES, IncidentStore
 from cleanlogs.detector.telemetry import ARRIVAL_SECONDS, CONNECTIONS, ERRORS, SPANS, to_batch
+from cleanlogs.investigator.claude_code import Outcome
 
 # On start, learn from this much history instead of beginning with nothing.
 HISTORY_SECONDS = 600
@@ -175,3 +176,19 @@ async def acknowledge(incident_id: UUID, request: Request) -> Incident:
     if not acknowledged:
         raise HTTPException(404, "No unresolved incident with this ID")
     return acknowledged
+
+
+@app.put("/incidents/{incident_id}/investigation")
+async def save_investigation(incident_id: UUID, outcome: Outcome, request: Request) -> Outcome:
+    """Keep what the investigator found. A later investigation replaces an earlier one."""
+    await incident(incident_id, request)
+    await request.app.state.store.save_investigation(incident_id, outcome)
+    return outcome
+
+
+@app.get("/incidents/{incident_id}/investigation")
+async def investigation(incident_id: UUID, request: Request) -> Outcome:
+    found = await request.app.state.store.investigation(incident_id)
+    if not found:
+        raise HTTPException(404, "This incident has not been investigated")
+    return found

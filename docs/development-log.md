@@ -114,3 +114,19 @@ Before the first investigation, the recorded telemetry was searched for anything
 | The incident summary repeated an error message with the tool's name | Same as the first, through another door | The summary is cleaned in the same way as the evidence |
 
 The first real investigation ran without its restrictions. On Windows, the wrapper script that starts Claude Code cuts the command line at the first line break, and the instructions contained one. Everything after them was lost, including the limits on tools. The check for wrong tools worked, but only after the run had ended. The record of that run shows two attempts to list its own temporary folder and nothing else. Now the instructions are in a file, the program is started directly, and a run with the wrong tools is stopped at its first event.
+
+**First attempt on the eight tuning faults:** the correct cause came first in 4 of 8. The four misses had two reasons:
+
+| Reason | Faults | Fix |
+| --- | --- | --- |
+| The answer key was unclear. It named a symptom, or only one end of a network fault | `slow-database-network`, `slow-payment-provider`, `slow-delivery-consumer` | One rule for naming causes, applied to all faults, held-back ones included, before those were investigated |
+| A tool hid the clue. Calls that timed out took 44 ms and successful ones 54 ms, but the tool mixed them | `wrong-timeout` | Tools now show how long failed calls took |
+
+The instructions also gained two lines: name what changed, and compare failed calls with successful ones. After that, all eight were right, with and without misleading logs.
+
+**Held-back faults, investigated once:** 3 of 4, with and without misleading logs. That meets the target for the first answer (60%) and misses the one for the top three (80%). The miss was left as it is. See the [results](investigator.md).
+
+**Still open:**
+
+- Live incidents are not investigated yet.
+- The fault-free run of Phase 3 had two false incidents in its first ten hours. Orders did slow down for 20 to 30 seconds each time, but no fault was injected.

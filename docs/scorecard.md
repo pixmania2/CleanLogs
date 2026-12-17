@@ -31,7 +31,7 @@ Time from the start of the fault to the first correct alert. Faults marked * are
 | `payment-provider-down` | payment-provider: dependency down | 98% of requests failed, 98% of orders not delivered | 13 s | 3 s | 13 s |
 | `restaurant-memory-leak` * | restaurant-service: memory leak | 25% of requests failed, p95 of `POST /orders` went from 173 to 55134 ms | 68 s | 23 s | 43 s |
 | `slow-database-network` | postgres: network delay | p95 of `POST /orders` went from 219 to 1430 ms | missed | 13 s | 13 s |
-| `slow-delivery-consumer` | delivery-service: consumer lag | 54% of orders not delivered | missed | missed | 38 s |
+| `slow-delivery-consumer` | delivery-service: bad release | 54% of orders not delivered | missed | missed | 38 s |
 | `slow-payment-provider` | payment-provider: slow dependency | 30% of orders not delivered, p95 of `POST /orders` went from 242 to 45922 ms | 13 s | 3 s | 13 s |
 | `wrong-timeout` | payment-service: wrong setting | 98% of requests failed, 99% of orders not delivered | 13 s | 13 s | 13 s |
 

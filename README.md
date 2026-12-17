@@ -2,7 +2,7 @@
 
 CleanLogs breaks a food delivery platform on purpose, finds the cause with an AI investigator, and publishes how often it is right.
 
-> **Status:** early development. The platform, the fault lab, detection and incidents work today. The AI investigator comes next. See the [plan](docs/plan.md).
+> **Status:** early development. The platform, the fault lab and detection work today. The AI investigator works on recorded faults, and live incidents come next. See the [plan](docs/plan.md).
 
 ## What works today
 
@@ -28,6 +28,8 @@ sequenceDiagram
 Order and payment are Java with Spring Boot. Restaurant, delivery and notification are Python with FastAPI. The [detector](docs/detection.md) learns what is normal, notices when something breaks, and groups related alerts into one incident. An incident resolves by itself once the platform recovers.
 
 The fault lab breaks this platform in 12 known ways and scores every detector on what it noticed. See the [scorecard](docs/scorecard.md) and [how the fault lab works](docs/fault-lab.md).
+
+The [investigator](docs/investigator.md) uses Claude to find the cause of a recorded fault, and links each claim to evidence. It ranked the correct cause first in 3 of 4 held-back faults.
 
 ## Quick start
 
@@ -94,10 +96,10 @@ Name one or more scenarios for a shorter run, such as `uv run faultlab run missi
 | Path | Contents |
 | --- | --- |
 | `java/` | Order and payment services |
-| `src/cleanlogs/` | Python services, payment provider stand-in, detector and fault lab code |
+| `src/cleanlogs/` | Python services, payment provider stand-in, detector, investigator and fault lab code |
 | `faultlab/` | Scenarios, faulty releases and customer traffic |
 | `telemetry/` | OpenTelemetry Collector configuration |
-| `docs/` | [Plan](docs/plan.md), [scorecard](docs/scorecard.md), [detection](docs/detection.md), [fault lab](docs/fault-lab.md), [development log](docs/development-log.md), [decisions](docs/decisions) and [origin](docs/origin.md) |
+| `docs/` | [Plan](docs/plan.md), [scorecard](docs/scorecard.md), [detection](docs/detection.md), [investigator](docs/investigator.md), [fault lab](docs/fault-lab.md), [development log](docs/development-log.md), [decisions](docs/decisions) and [origin](docs/origin.md) |
 
 ## Licence
 

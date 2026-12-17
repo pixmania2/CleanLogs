@@ -101,7 +101,7 @@ The one wrong alert named the payment provider while the payment service was sho
 
 ## Phase 4: Investigator
 
-**In progress**
+**Done**
 
 **Goal:** ranked causes with checked evidence, reported on held-back faults.
 
@@ -128,10 +128,9 @@ The instructions also gained two lines: name what changed, and compare failed ca
 
 **A bug in the platform:** the end-to-end test failed twice in CI because one normal order got an error. The Python services closed idle connections after 5 seconds, and the Java services sometimes reused one at that moment. Idle connections now stay open for 75 seconds. The recordings were made before this change.
 
-**Still open:**
+**The 24-hour run without faults** ended with 259,199 orders and no failures other than the planned payment declines. The detector opened six false incidents, against a target of at most one a day, so the target was missed. Each was a burst of slow orders or payments that cleared within 30 seconds to two minutes. Four of them started while the same laptop was busy building the console or installing packages. The two at night came with nothing else running, so they are false alarms of the detector itself. The target was not changed after the result.
 
-- Live investigations are built, but not yet tried on the running platform, which is busy with the 24-hour run.
-- The fault-free run of Phase 3 had two false incidents in its first ten hours. Orders did slow down for 20 to 30 seconds each time, but no fault was injected.
+**The first live investigation** was run on one of those night-time incidents, after the stack had been rebuilt. It worked from end to end and saved its answer with the incident. Claude named lock contention on the payments table first, and slow writes in Postgres second. Nothing was broken, so neither can be checked against a known cause, but the answer shows a limit worth stating: given an incident, the investigator always names a cause, even when the honest answer may be that nothing is wrong.
 
 ## Phase 5: Console and release
 

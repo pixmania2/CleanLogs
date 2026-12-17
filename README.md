@@ -29,7 +29,7 @@ Order and payment are Java with Spring Boot. Restaurant, delivery and notificati
 
 The fault lab breaks this platform in 12 known ways and scores every detector on what it noticed. See the [scorecard](docs/scorecard.md) and [how the fault lab works](docs/fault-lab.md).
 
-The [investigator](docs/investigator.md) uses Claude to find the cause of a recorded fault, and links each claim to evidence. It ranked the correct cause first in 3 of 4 held-back faults.
+The [investigator](docs/investigator.md) uses Claude to find the cause of a recorded fault, and links each claim to evidence. It ranked the correct cause first in 3 of 4 held-back faults. In a 24-hour run without faults the detector raised six false incidents, more than the target of one; see its [limits](docs/detection.md#limits).
 
 The [console](console/) tells the story in a 3D model of the platform, then replays the 12 recorded incidents. For each one you can read Claude's answer before checking it against what was really broken. It is a static Next.js site:
 

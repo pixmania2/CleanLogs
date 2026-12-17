@@ -126,6 +126,8 @@ The instructions also gained two lines: name what changed, and compare failed ca
 
 **Held-back faults, investigated once:** 3 of 4, with and without misleading logs. That meets the target for the first answer (60%) and misses the one for the top three (80%). The miss was left as it is. See the [results](investigator.md).
 
+**A bug in the platform:** the end-to-end test failed twice in CI because one normal order got an error. The Python services closed idle connections after 5 seconds, and the Java services sometimes reused one at that moment. Idle connections now stay open for 75 seconds. The recordings were made before this change.
+
 **Still open:**
 
 - Live incidents are not investigated yet.

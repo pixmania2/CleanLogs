@@ -12,4 +12,6 @@ ARG SERVICE
 ENV SERVICE=${SERVICE}
 HEALTHCHECK --interval=5s --timeout=3s --retries=20 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-CMD ["sh", "-c", "exec opentelemetry-instrument uvicorn cleanlogs.${SERVICE}.app:app --host 0.0.0.0 --port 8000 --no-access-log"]
+# By default, idle connections are closed after 5 seconds. A caller that reuses one at that moment
+# gets an error, so they stay open for longer than callers usually pause.
+CMD ["sh", "-c", "exec opentelemetry-instrument uvicorn cleanlogs.${SERVICE}.app:app --host 0.0.0.0 --port 8000 --timeout-keep-alive 75 --no-access-log"]

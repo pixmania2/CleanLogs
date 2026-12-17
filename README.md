@@ -2,7 +2,7 @@
 
 CleanLogs breaks a food delivery platform on purpose, finds the cause with an AI investigator, and publishes how often it is right.
 
-> **Status:** early development. The platform, the fault lab, detection and the AI investigator work today. A console comes next. See the [plan](docs/plan.md).
+> **Status:** early development. The platform, the fault lab, detection, the AI investigator and a console that replays recorded incidents work today. See the [plan](docs/plan.md).
 
 ## What works today
 
@@ -30,6 +30,13 @@ Order and payment are Java with Spring Boot. Restaurant, delivery and notificati
 The fault lab breaks this platform in 12 known ways and scores every detector on what it noticed. See the [scorecard](docs/scorecard.md) and [how the fault lab works](docs/fault-lab.md).
 
 The [investigator](docs/investigator.md) uses Claude to find the cause of a recorded fault, and links each claim to evidence. It ranked the correct cause first in 3 of 4 held-back faults.
+
+The [console](console/) tells the story in a 3D model of the platform, then replays the 12 recorded incidents. For each one you can read Claude's answer before checking it against what was really broken. It is a static Next.js site:
+
+```bash
+uv run faultlab console-data runs/<recording>   # export the incidents, after recording new ones
+cd console && npm ci && npm run dev
+```
 
 ## Quick start
 

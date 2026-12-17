@@ -132,3 +132,17 @@ The instructions also gained two lines: name what changed, and compare failed ca
 
 - Live investigations are built, but not yet tried on the running platform, which is busy with the 24-hour run.
 - The fault-free run of Phase 3 had two false incidents in its first ten hours. Orders did slow down for 20 to 30 seconds each time, but no fault was injected.
+
+## Phase 5: Console and release
+
+**In progress**
+
+**Goal:** a public page that explains the project and replays real incidents, plus a clean public repository.
+
+The first draft of the console opened straight into a list of incidents. It gave no idea of what was being tested or how the faults were made, and it was static. The second draft starts with a story told in a 3D model of the platform: orders travel between the services as paper bags, a fault appears as a red bolt, and Claude reads the services one at a time. The third draft moved to bright purple and gold with neon edges, animated the scorecard, and added sparks for what the bags did not show: saves to Postgres, events read from Kafka and messages to customers.
+
+The console is a static Next.js site with three.js. It needs no server: `faultlab console-data` exports the 12 recordings and their answers into one file. The share of orders that fail in the model follows the recording, five seconds at a time.
+
+One bug from the drafts was fixed in the build. The list of alerts under the replay chart was redrawn about six times a second, so every line replayed its fade-in and the text shook. Each line now keeps its place and fades in once, when its alert arrives.
+
+The first runs of the investigator did not save the text of the evidence they cited, so the console says so instead of showing it. Runs from now on keep it.

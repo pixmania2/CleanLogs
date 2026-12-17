@@ -140,5 +140,7 @@ def export_folder(folder: Path, output: Path) -> int:
         if exported:
             incidents.append(exported.model_dump(mode="json"))
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(incidents, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    output.write_text(
+        json.dumps(incidents, ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n"
+    )
     return len(incidents)

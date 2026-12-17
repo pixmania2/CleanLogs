@@ -37,7 +37,8 @@ const hourX = (hour: number) => (hour / soak.hours) * W;
 const DIAL = 150;
 const around = (hour: number, r: number) => {
   const a = (hour / soak.hours) * Math.PI * 2 - Math.PI / 2;
-  return [DIAL + Math.cos(a) * r, DIAL + Math.sin(a) * r];
+  // Rounded, because the server and the browser can differ in the last digits of cos and sin.
+  return [DIAL + Math.cos(a) * r, DIAL + Math.sin(a) * r].map((v) => Math.round(v * 100) / 100);
 };
 
 /** The 24-hour run without faults: a dial that sweeps through the day, counters and the latency line. */

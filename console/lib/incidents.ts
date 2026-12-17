@@ -38,7 +38,7 @@ export type Incident = {
   chart: Chart;
 };
 
-export const INCIDENTS = data as Incident[];
+export const INCIDENTS = data as unknown as Incident[];
 
 export const FAULTS: Record<string, string> = {
   "failing-payment-release": "Payment crashes on small orders",

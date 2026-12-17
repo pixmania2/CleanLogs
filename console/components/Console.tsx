@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Deck } from "@/components/Deck";
+import { Gallery } from "@/components/Gallery";
 import { ReplayChart, chartTitle } from "@/components/ReplayChart";
+import { Split } from "@/components/Split";
 import { type Alert, FAULTS, type Incident, byName, harmSentence, isRight, symptom } from "@/lib/incidents";
 import { PLACES, type View, createScene } from "@/lib/scene";
 
@@ -186,105 +188,124 @@ export function Console() {
   const raised = chosen.alerts.filter((a) => a[0] <= at);
   return (
     <>
-      <section id="story">
+      <section id="story" data-world="story">
         <div className="stick" ref={home} />
         <div className="steps" ref={steps}>
-          <div className="step">
-            <span className="kicker">An AI investigator, put to the test</span>
-            <h1>
-              We break a food delivery platform, then ask <em>an AI what went wrong</em>
-            </h1>
-            <p>
-              CleanLogs is a test for AI investigators. We cause every failure ourselves, so we know the right answer and
-              can check how often the AI finds it.
-            </p>
-            <p className="soft">Scroll to follow an order.</p>
-          </div>
-          <div className="step">
-            <span className="kicker">Step 1</span>
-            <h2>First, a platform that works</h2>
-            <p>
-              Simulated customers place about three orders a second. The restaurant prices each order, the customer
-              pays, and both are saved in Postgres. Then the Kafka queue passes the order to the kitchen, the courier and
-              the notification service, which tells the customer.
-            </p>
-            <p>It is real software running in containers: five services in Java and Python. Every step leaves logs, metrics and traces.</p>
-            <div className="key">
-              <span>
-                <i style={{ background: "#e0a96a" }} />
-                An order
-              </span>
-              <span>
-                <i className="spark save" />
-                Saved in Postgres
-              </span>
-              <span>
-                <i className="spark event" />
-                Event read from the queue
-              </span>
-              <span>
-                <i className="spark ping" />
-                Message to the customer
-              </span>
+          <div className="timeline" data-draw aria-hidden="true" />
+          <div className="step" data-reveal>
+            <span className="num mono" aria-hidden="true">00</span>
+            <div className="panel glass">
+              <span className="kicker mono">What this is</span>
+              <Split text="We break a food delivery platform, then ask an AI what went wrong" />
+              <p>
+                CleanLogs is a test for AI investigators. We cause every failure ourselves, so we know the right answer and
+                can check how often the AI finds it.
+              </p>
+              <p className="soft">Scroll to follow an order.</p>
             </div>
           </div>
-          <div className="step">
-            <span className="kicker">Step 2</span>
-            <h2>Then we break one thing</h2>
-            <p>The fault lab can cause 12 different failures, always from outside the running services. Choose one and watch the model.</p>
-            <Deck selected={chosen} onPick={choose} />
-            <p>
-              <strong>{chosen.description}</strong> In the recording, {harmSentence(chosen)}.
-            </p>
+          <div className="step" data-reveal>
+            <span className="num mono" aria-hidden="true">01</span>
+            <div className="panel glass">
+              <span className="kicker mono">Step 1</span>
+              <Split text="First, a platform that works" />
+              <p>
+                Simulated customers place about three orders a second. The restaurant prices each order, the customer
+                pays, and both are saved in Postgres. Then the Kafka queue passes the order to the kitchen, the courier and
+                the notification service, which tells the customer.
+              </p>
+              <p>It is real software running in containers: five services in Java and Python. Every step leaves logs, metrics and traces.</p>
+              <div className="key">
+                <span>
+                  <i style={{ background: "#e0a96a" }} />
+                  An order
+                </span>
+                <span>
+                  <i className="spark save" />
+                  Saved in Postgres
+                </span>
+                <span>
+                  <i className="spark event" />
+                  Event read from the queue
+                </span>
+                <span>
+                  <i className="spark ping" />
+                  Message to the customer
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="step">
-            <span className="kicker">Step 3</span>
-            <h2>A detector notices</h2>
-            <p>
-              It has learned what normal looks like, and raises an alert when a service fails or slows down. Related
-              alerts become one incident. It does not know that we broke anything.
-            </p>
-            <ul className="feed">
-              <li className="soft">
-                {FAULTS[chosen.name]}: noticed after {-chosen.injected} seconds
-              </li>
-              <AlertList alerts={chosen.alerts} />
-            </ul>
+          <div className="step" data-reveal>
+            <span className="num mono" aria-hidden="true">02</span>
+            <div className="panel glass">
+              <span className="kicker mono">Step 2</span>
+              <Split text="Then we break one thing" />
+              <p>The fault lab can cause 12 different failures, always from outside the running services. Choose one and watch the model.</p>
+              <Deck selected={chosen} onPick={choose} />
+              <p>
+                <strong>{chosen.description}</strong> In the recording, {harmSentence(chosen)}.
+              </p>
+            </div>
           </div>
-          <div className="step">
-            <span className="kicker">Step 4</span>
-            <h2>Claude investigates</h2>
-            <p>
-              Claude gets only those alerts and eight tools that read telemetry. It is not told about the fault, and it
-              cannot change the system or open a file.
-            </p>
-            <p>Every claim must point to a line of evidence. Claims that cite missing lines or wrong numbers are sent back.</p>
-            <p className="soft">
-              For this fault, Claude looked for {chosen.seconds} seconds and used its tools {chosen.tool_calls} times.
-            </p>
+          <div className="step" data-reveal>
+            <span className="num mono" aria-hidden="true">03</span>
+            <div className="panel glass">
+              <span className="kicker mono">Step 3</span>
+              <Split text="A detector notices" />
+              <p>
+                It has learned what normal looks like, and raises an alert when a service fails or slows down. Related
+                alerts become one incident. It does not know that we broke anything.
+              </p>
+              <ul className="feed">
+                <li className="soft">
+                  {FAULTS[chosen.name]}: noticed after {-chosen.injected} seconds
+                </li>
+                <AlertList alerts={chosen.alerts} />
+              </ul>
+            </div>
           </div>
-          <div className="step">
-            <span className="kicker">Step 5</span>
-            <h2>We compare the answer with the truth</h2>
-            <p>
-              <strong>What we did:</strong> {chosen.description}
-              <br />
-              <strong>What Claude said:</strong> {first.component}, {first.type}.{" "}
-              {isRight(chosen) ? "That is right." : <span className="no">That is wrong.</span>}
-            </p>
-            <p>We improved the investigator on eight of the faults. The other four were held back as a fair test, and it found 3 of those 4.</p>
-            <p>
-              <a className="btn solid" href="#replay" onClick={() => choose(chosen)}>
-                Replay this incident
-              </a>
-            </p>
+          <div className="step" data-reveal>
+            <span className="num mono" aria-hidden="true">04</span>
+            <div className="panel glass">
+              <span className="kicker mono">Step 4</span>
+              <Split text="Claude investigates" />
+              <p>
+                Claude gets only those alerts and eight tools that read telemetry. It is not told about the fault, and it
+                cannot change the system or open a file.
+              </p>
+              <p>Every claim must point to a line of evidence. Claims that cite missing lines or wrong numbers are sent back.</p>
+              <p className="soft">
+                For this fault, Claude looked for {chosen.seconds} seconds and used its tools {chosen.tool_calls} times.
+              </p>
+            </div>
+          </div>
+          <div className="step" data-reveal>
+            <span className="num mono" aria-hidden="true">05</span>
+            <div className="panel glass">
+              <span className="kicker mono">Step 5</span>
+              <Split text="We compare the answer with the truth" />
+              <p>
+                <strong>What we did:</strong> {chosen.description}
+                <br />
+                <strong>What Claude said:</strong> {first.component}, {first.type}.{" "}
+                {isRight(chosen) ? "That is right." : <span className="no">That is wrong.</span>}
+              </p>
+              <p>We improved the investigator on eight of the faults. The other four were held back as a fair test, and it found 3 of those 4.</p>
+              <p>
+                <a className="btn solid magnet" href="#replay" onClick={() => choose(chosen)}>
+                  Replay this incident
+                </a>
+              </p>
+            </div>
           </div>
         </div>
       </section>
 
-      <section id="replay" className="wide">
-        <span className="kicker">Recorded incidents</span>
-        <h2>Replay a real incident</h2>
+      <Gallery onPick={choose} />
+
+      <section id="replay" className="wide" data-world="replay">
+        <span className="kicker mono">Recorded incidents</span>
+        <Split text="Replay a real incident" />
         <p className="soft lead">
           These are the same 12 faults, recorded from the running platform. Pick one, watch it unfold, read Claude&apos;s
           answer, then check whether it was right.

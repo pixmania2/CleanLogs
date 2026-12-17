@@ -145,4 +145,6 @@ The console is a static Next.js site with three.js. It needs no server: `faultla
 
 One bug from the drafts was fixed in the build. The list of alerts under the replay chart was redrawn about six times a second, so every line replayed its fade-in and the text shook. Each line now keeps its place and fades in once, when its alert arrives.
 
+The page was then made to feel like one place you move through rather than a stack of blocks. A short star-warp opens it once a session. The hero sets two huge lines around a turning crystal, the same shape that stands for Claude in the town, and each layer moves at its own speed. One particle cloud stays behind the whole page and changes shape per section: a sphere, the ground of the town, a storm behind the twelve faults, a ring around the replay, three orbits for the scorecard, and a single point at the end. Headings rise word by word, the story steps hang on a line that draws itself, the faults slide sideways as you scroll, and a row of the tools behind the platform runs faster as you scroll faster. With reduced motion all of this is still: no intro, no smooth scrolling and no parallax.
+
 The first runs of the investigator did not save the text of the evidence they cited, so the console says so instead of showing it. Runs from now on keep it.

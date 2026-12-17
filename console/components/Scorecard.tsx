@@ -2,6 +2,7 @@
 
 import { type CSSProperties, useEffect, useRef } from "react";
 
+import { Split } from "@/components/Split";
 import { FAULTS, INCIDENTS, isRight } from "@/lib/incidents";
 
 // From the lab's scorecard of the same recordings (docs/scorecard.md).
@@ -60,17 +61,17 @@ export function Scorecard() {
   }, []);
 
   return (
-    <section id="scorecard" ref={board}>
+    <section id="scorecard" ref={board} data-world="scorecard">
       <div className="wide">
-        <span className="kicker">Results</span>
-        <h2>How it scores</h2>
+        <span className="kicker mono">Results</span>
+        <Split text="How it scores" />
         <p className="soft lead">
           Detection was scored on the same recordings against a simple fixed threshold and the 2025 prototype of this
           project.
         </p>
         <div className="rings">
           {RINGS.map(([n, all, text, color]) => (
-            <div className="ring" key={text} style={{ "--c": color } as CSSProperties}>
+            <div className="ring glass" key={text} style={{ "--c": color } as CSSProperties}>
               <svg viewBox="0 0 132 132" aria-hidden="true">
                 <circle className="track" cx="66" cy="66" r="54" />
                 <circle

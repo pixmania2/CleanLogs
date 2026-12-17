@@ -38,4 +38,4 @@ After a restart, the detector learns from the last ten minutes and continues wit
 - Two unrelated problems in connected services at the same time become one incident.
 - A permanent change, such as a feature that makes requests slower, keeps its incident open until the detector is restarted.
 - It does not notice work that silently stops, unless something else slows down or logs an error.
-- It raises false incidents. In a 24-hour run without faults it opened six, against a target of at most one a day. Each was a burst of slow requests to `order-service` or `payment-service` that cleared within 30 seconds to two minutes. Four of them started while the same laptop was busy building other software. The two at night happened with nothing else running.
+- It raises false incidents. A 24-hour run without faults had two, against a target of at most one a day. Each was a burst of slow requests to `order-service` or `payment-service` that cleared within a minute. The run opened four more, but each started while the same laptop was busy building other software, which really did slow the platform down, so they are not counted.

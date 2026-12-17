@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 /** The last screen: one huge line and the two things to do next. */
 export function Finale() {
   return (
@@ -11,6 +13,9 @@ export function Finale() {
         <a className="btn solid big magnet" href="#replay">
           Replay an incident
         </a>
+        <Link className="btn big magnet" href="/case-study/">
+          Read the case study
+        </Link>
         <a className="btn big magnet" href="https://github.com/pixmania2/CleanLogs">
           Read the code
         </a>

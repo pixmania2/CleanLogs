@@ -38,7 +38,7 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;padding:
 .logo{font-size:20px;font-weight:800;margin-right:auto;letter-spacing:-.02em;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .logo i{font-style:normal;color:var(--gold)}
 nav{display:flex}
-nav a{color:var(--soft);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 11px;font-size:13px;letter-spacing:.02em;transition:color .2s}
+nav a{white-space:nowrap;color:var(--soft);text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:0 11px;font-size:13px;letter-spacing:.02em;transition:color .2s}
 nav a:hover{color:var(--ink)}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -236,7 +236,7 @@ footer{padding:22px max(16px,3vw);border-top:1px solid var(--glassline);color:va
   .glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(14,8,30,.9)}
 }
 @media(max-width:600px){
-  nav a:nth-child(2){display:none}
+  nav a:nth-child(2),nav a:nth-child(4){display:none}
   .lane{grid-template-columns:6.5em minmax(0,1fr) 5em;font-size:14px}
   .stack thead{display:none}
   .stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -250,4 +250,64 @@ footer{padding:22px max(16px,3vw);border-top:1px solid var(--glassline);color:va
   [data-reveal]:not(.split){opacity:1;transform:none}
   .words span{display:none}
   .words .now{display:inline}
+}
+
+/* Case study: chapters with a sticky number beside them. */
+.study{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+.study-hero{min-height:calc(100svh - 57px);display:grid;align-content:center;padding:60px 0 40px}
+.study-hero .display{font-size:clamp(48px,9.5vw,150px);max-width:12ch;margin-bottom:28px}
+.study-lede{font-size:clamp(19px,2vw,26px);max-width:40ch;color:var(--ink);background:rgba(7,4,15,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;padding:6px 0}
+.facts{list-style:none;display:flex;flex-wrap:wrap;gap:10px;padding:0;margin:20px 0 0}
+.facts li{font-size:13px;color:var(--soft);background:var(--glass);border:1px solid var(--glassline);border-radius:999px;padding:8px 16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.facts b{color:var(--gold);font-size:15px;margin-right:4px}
+.chapter{display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,3.2fr);gap:clamp(20px,4vw,64px);padding:clamp(60px,9vw,130px) 0;border-top:1px solid var(--glassline);position:relative}
+.chapter-side{position:sticky;top:90px;align-self:start;display:grid;gap:6px}
+.chapter-side .num{font-size:clamp(64px,8vw,120px);font-weight:700;line-height:.9;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1.5px rgba(190,150,255,.45)}
+.chapter-body{background:rgba(7,4,15,.72);border-radius:24px;padding:clamp(4px,1vw,12px) 0}
+.chapter-body>p{max-width:64ch;font-size:18px}
+.chapter-body h2{font-size:clamp(34px,4.6vw,66px);max-width:18ch}
+.big{font-size:clamp(22px,2.4vw,30px)!important;font-weight:600;line-height:1.3}
+.pull{margin:34px 0 0;padding:26px 30px;font-size:clamp(22px,2.6vw,34px);font-weight:700;line-height:1.2;letter-spacing:-.02em;border-left:3px solid var(--gold);background:linear-gradient(90deg,rgba(255,194,61,.08),transparent)}
+.contrast{list-style:none;padding:0;margin:26px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.contrast li{display:grid;gap:4px;padding:22px}
+.contrast .mono{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
+.contrast b{font-size:clamp(40px,5vw,64px);letter-spacing:-.04em;line-height:1;color:var(--red)}
+.flow{margin:34px 0}
+.flow ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;counter-reset:f}
+.flow li{position:relative;display:grid;gap:6px;align-content:start;padding:20px}
+.flow li:not(:nth-child(3n))::after{content:"→";position:absolute;right:-13px;top:50%;translate:0 -50%;color:var(--gold);font-size:18px;z-index:1}
+.flow-n{color:var(--gold);font-size:13px}
+.flow b{font-size:22px;letter-spacing:-.02em}
+.flow small{color:var(--purple);font-size:12px}
+.flow figcaption{margin-top:14px;font-size:13px;color:var(--gold)}
+.choices,.score-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:24px 0}
+.choices>div{padding:20px}
+.choices b{display:block;font-size:19px;margin-bottom:8px}
+.choices p{margin:0;color:var(--soft);font-size:16px}
+.bars{margin:28px 0}
+.bars .lane i{transform:scaleX(0)}
+.bars.in .lane i{transform:scaleX(1);transition:transform 1.2s cubic-bezier(.3,1.35,.4,1) var(--d)}
+.rules{list-style:none;padding:0;margin:10px 0 24px;display:grid;gap:14px;font-size:19px;max-width:64ch}
+.rules li{padding-left:22px;position:relative}
+.rules li::before{content:"";position:absolute;left:0;top:.55em;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--goldglow)}
+.score-row>div{display:grid;gap:4px;padding:20px}
+.score-row .mono{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
+.score-row b{font-size:clamp(40px,5vw,60px);letter-spacing:-.04em;line-height:1}
+.score-row .gold{border-color:rgba(255,194,61,.5);box-shadow:0 0 30px rgba(255,194,61,.15)}
+.score-row .gold b{color:var(--gold)}
+.misses,.lessons{list-style:none;padding:0;margin:24px 0;display:grid;gap:14px}
+.misses li,.lesson{display:grid;gap:8px;padding:22px}
+.misses b,.lesson b{font-size:21px;letter-spacing:-.01em}
+.misses span,.lesson span{color:var(--soft)}
+.misses li{border-left:3px solid var(--red)}
+.lessons{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.lesson .fix{color:var(--ink)}
+.lesson .fix .mono{color:var(--gold);font-size:12px;text-transform:uppercase;letter-spacing:.1em;margin-right:6px}
+@media(max-width:900px){
+  .chapter{grid-template-columns:1fr;gap:6px}
+  .chapter-side{position:static;grid-auto-flow:column;justify-content:start;align-items:end;gap:14px}
+  .chapter-side .num{font-size:54px}
+  .flow ol{grid-template-columns:1fr}
+  .flow li:not(:nth-child(3n))::after{display:none}
+  .flow li:not(:last-child)::after{display:block;content:"↓";right:auto;left:26px;top:auto;bottom:-15px;translate:none}
 }

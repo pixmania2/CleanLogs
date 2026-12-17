@@ -143,9 +143,10 @@ export function Console({ afterFaults }: { afterFaults?: ReactNode }) {
                 ? "Claude is reading the telemetry"
                 : "Claude has named a cause";
       } else {
+        // Step 0 is the platform before any order; the story's panels are steps 1 to 5.
         let step = 0;
         steps.current!.querySelectorAll(".step").forEach((element, i) => {
-          if (element.getBoundingClientRect().top < innerHeight * 0.6) step = i;
+          if (element.getBoundingClientRect().top < innerHeight * 0.6) step = i + 1;
         });
         const incident = state.chosen;
         if (step !== state.step) {

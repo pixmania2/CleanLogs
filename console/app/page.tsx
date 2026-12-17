@@ -1,4 +1,6 @@
+import { Bugs, Investigator, Misses, Origin, Outlook, Problem, System } from "@/components/Chapters";
 import { Console } from "@/components/Console";
+import { Day } from "@/components/Day";
 import { Experience } from "@/components/Experience";
 import { Finale } from "@/components/Finale";
 import { Header } from "@/components/Header";
@@ -7,22 +9,42 @@ import { Intro } from "@/components/Intro";
 import { Scorecard } from "@/components/Scorecard";
 import { Ticker } from "@/components/Ticker";
 
+/** One page from the question to the results: why, how it works, the incidents, the scores, the long run, the lessons. */
 export default function Home() {
   return (
     <>
       <Intro />
       <Experience />
-      <Header home />
+      <Header />
       <main>
         <Hero />
         <Ticker />
-        <Console />
+        <div className="chapters">
+          <Problem />
+          <Origin />
+        </div>
+        <Console
+          afterFaults={
+            <div className="chapters">
+              <System />
+            </div>
+          }
+        />
+        <div className="chapters">
+          <Investigator />
+        </div>
         <Scorecard />
+        <Day />
+        <div className="chapters">
+          <Misses />
+          <Bugs />
+          <Outlook />
+        </div>
         <Finale />
       </main>
       <footer>
-        The charts, alerts and answers are real recordings from the fault lab. The moving bags and sparks are an
-        illustration, and the share that fails follows the recording.
+        The charts, alerts, answers and the 24-hour run are real recordings from the fault lab. The moving bags and sparks
+        are an illustration, and the share that fails follows the recording.
       </footer>
     </>
   );

@@ -10,6 +10,7 @@ from cleanlogs.lab.investigate import investigate_recordings
 from cleanlogs.lab.record import Recording, record
 from cleanlogs.lab.scenario import ROOT, Scenario, load_scenarios
 from cleanlogs.lab.score import scorecard
+from cleanlogs.lab.soak import export_soak, parse_time
 from cleanlogs.lab.stack import compose
 
 
@@ -78,6 +79,14 @@ def main() -> None:
     console.add_argument(
         "--output", type=Path, default=ROOT / "console" / "data" / "incidents.json"
     )
+    soak = commands.add_parser("soak-data", help="export a long run without faults for the console")
+    soak.add_argument("end", type=parse_time, help="when the run ended, in UTC")
+    soak.add_argument("--hours", type=int, default=24)
+    soak.add_argument(
+        "--busy", nargs="*", default=[], help="incidents that began while the machine was busy"
+    )
+    soak.add_argument("--detector", default="http://localhost:8090")
+    soak.add_argument("--output", type=Path, default=ROOT / "console" / "data" / "soak.json")
     for command in (run, score):
         command.add_argument("--output", type=Path, help="where to save the scorecard")
     arguments = parser.parse_args()
@@ -89,6 +98,16 @@ def main() -> None:
         return
     if arguments.command == "console-data":
         say(f"Exported {export_folder(arguments.folder, arguments.output)} incidents")
+        return
+    if arguments.command == "soak-data":
+        data = export_soak(
+            arguments.end,
+            arguments.hours,
+            set(arguments.busy),
+            arguments.detector,
+            arguments.output,
+        )
+        say(f"Exported {data['orders']:,} orders and {len(data['incidents'])} incidents")
         return
     if arguments.command == "score":
         write_scorecard(arguments.folder, arguments.output)

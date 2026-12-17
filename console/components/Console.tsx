@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { Deck } from "@/components/Deck";
 import { Gallery } from "@/components/Gallery";
@@ -32,7 +32,7 @@ function AlertList({ alerts }: { alerts: Alert[] }) {
   ));
 }
 
-export function Console() {
+export function Console({ afterFaults }: { afterFaults?: ReactNode }) {
   const [chosen, setChosen] = useState<Incident>(() => byName("payment-provider-down"));
   const [at, setAt] = useState(START);
   const [playing, setPlaying] = useState(true);
@@ -193,18 +193,6 @@ export function Console() {
         <div className="steps" ref={steps}>
           <div className="timeline" data-draw aria-hidden="true" />
           <div className="step" data-reveal>
-            <span className="num mono" aria-hidden="true">00</span>
-            <div className="panel glass">
-              <span className="kicker mono">What this is</span>
-              <Split text="We break a food delivery platform, then ask an AI what went wrong" />
-              <p>
-                CleanLogs is a test for AI investigators. We cause every failure ourselves, so we know the right answer and
-                can check how often the AI finds it.
-              </p>
-              <p className="soft">Scroll to follow an order.</p>
-            </div>
-          </div>
-          <div className="step" data-reveal>
             <span className="num mono" aria-hidden="true">01</span>
             <div className="panel glass">
               <span className="kicker mono">Step 1</span>
@@ -302,6 +290,8 @@ export function Console() {
       </section>
 
       <Gallery onPick={choose} />
+
+      {afterFaults}
 
       <section id="replay" className="wide" data-world="replay">
         <span className="kicker mono">Recorded incidents</span>

@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 
 from cleanlogs.lab.archive import save_telemetry
+from cleanlogs.lab.console_data import export_folder
 from cleanlogs.lab.faults import seed_old_orders
 from cleanlogs.lab.investigate import investigate_recordings
 from cleanlogs.lab.record import Recording, record
@@ -70,6 +71,13 @@ def main() -> None:
     investigate.add_argument(
         "--poisoned", action="store_true", help="add log messages that blame something else"
     )
+    console = commands.add_parser(
+        "console-data", help="export recorded incidents and answers for the console"
+    )
+    console.add_argument("folder", type=Path)
+    console.add_argument(
+        "--output", type=Path, default=ROOT / "console" / "data" / "incidents.json"
+    )
     for command in (run, score):
         command.add_argument("--output", type=Path, help="where to save the scorecard")
     arguments = parser.parse_args()
@@ -78,6 +86,9 @@ def main() -> None:
         investigate_recordings(
             arguments.folder, arguments.scenario or list(known), arguments.poisoned, say
         )
+        return
+    if arguments.command == "console-data":
+        say(f"Exported {export_folder(arguments.folder, arguments.output)} incidents")
         return
     if arguments.command == "score":
         write_scorecard(arguments.folder, arguments.output)

@@ -5,6 +5,7 @@ held_back = true
 [cause]
 service = "restaurant-service"
 type = "dropped connections"
+also = [{ service = "order-service", type = "dropped connections" }]
 
 [action]
 kind = "network"

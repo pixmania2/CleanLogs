@@ -35,7 +35,9 @@ COMPARED = """
     countIf(before AND StatusCode = 'Error') AS errors_before,
     countIf(not before AND StatusCode = 'Error') AS errors_now,
     quantileIf(0.5)(ms, before), quantileIf(0.5)(ms, not before),
-    quantileIf(0.95)(ms, before), quantileIf(0.95)(ms, not before)
+    quantileIf(0.95)(ms, before), quantileIf(0.95)(ms, not before),
+    quantileIf(0.5)(ms, before AND StatusCode = 'Error'),
+    quantileIf(0.5)(ms, not before AND StatusCode = 'Error')
 """
 
 PERIODS = """
@@ -201,17 +203,20 @@ def clean(text: str) -> str:
 
 def change(before: int, now: int, values: Sequence[float]) -> str:
     """Requests, errors and latency, before the incident and since it began."""
-    errors_before, errors_now, p50_before, p50_now, p95_before, p95_now = values
+    errors_before, errors_now, p50_before, p50_now, p95_before, p95_now = values[:6]
+    failed_before, failed_now = values[6:]
 
-    def side(count: int, errors: float, p50: float, p95: float) -> str:
+    def side(count: int, errors: float, p50: float, p95: float, failed: float) -> str:
         if not count:
             return "none"
         share = errors / count
-        return f"{count} requests, {share:.0%} failed, p50 {p50:.0f} ms, p95 {p95:.0f} ms"
+        text = f"{count} requests, {share:.0%} failed, p50 {p50:.0f} ms, p95 {p95:.0f} ms"
+        # A timeout shows in how long the failed requests took.
+        return f"{text}, failed ones p50 {failed:.0f} ms" if errors else text
 
     return (
-        f"before: {side(before, errors_before, p50_before, p95_before)}; "
-        f"now: {side(now, errors_now, p50_now, p95_now)}"
+        f"before: {side(before, errors_before, p50_before, p95_before, failed_before)}; "
+        f"now: {side(now, errors_now, p50_now, p95_now, failed_now)}"
     )
 
 

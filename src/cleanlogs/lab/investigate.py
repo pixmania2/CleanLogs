@@ -46,9 +46,9 @@ class Result(BaseModel):
 
 def rank_of(cause: Cause, answer: Answer | None) -> int | None:
     """The place of the true cause among the answers, starting from 1."""
-    places = {cause.service, cause.or_service}
+    right = {(name.service, name.type) for name in (cause, *cause.also)}
     for rank, given in enumerate(answer.causes if answer else [], start=1):
-        if given.component in places and given.type == cause.type:
+        if (given.component, given.type) in right:
             return rank
     return None
 

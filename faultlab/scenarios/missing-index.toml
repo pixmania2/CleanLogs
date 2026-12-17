@@ -4,7 +4,7 @@ affects = ["order-service"]
 [cause]
 service = "order-service"
 type = "missing index"
-or_service = "postgres"
+also = [{ service = "postgres", type = "missing index" }]
 
 [action]
 kind = "dropped-index"

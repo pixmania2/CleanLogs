@@ -3,7 +3,7 @@ affects = ["delivery-service"]
 
 [cause]
 service = "delivery-service"
-type = "consumer lag"
+type = "bad release"
 
 [action]
 kind = "release"

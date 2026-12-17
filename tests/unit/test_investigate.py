@@ -24,14 +24,14 @@ def answer(*causes: tuple[str, str]) -> Answer:
 def test_every_true_cause_can_be_answered():
     for scenario in SCENARIOS.values():
         if cause := scenario.cause:
-            for service in filter(None, (cause.service, cause.or_service)):
-                assert rank_of(cause, answer((service, cause.type))) == 1
+            for name in (cause, *cause.also):
+                assert rank_of(cause, answer((name.service, name.type))) == 1
 
 
 def test_rank_needs_both_the_place_and_the_type():
     cause = SCENARIOS["slow-database-network"].cause
 
-    assert rank_of(cause, answer(("payment-service", "network delay"))) is None
+    assert rank_of(cause, answer(("order-service", "network delay"))) is None
     assert rank_of(cause, answer(("postgres", "table lock"), ("postgres", "network delay"))) == 2
     assert rank_of(cause, None) is None
 

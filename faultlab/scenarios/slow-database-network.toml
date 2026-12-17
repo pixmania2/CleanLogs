@@ -4,6 +4,7 @@ affects = ["order-service", "payment-service"]
 [cause]
 service = "postgres"
 type = "network delay"
+also = [{ service = "payment-service", type = "network delay" }]
 
 [action]
 kind = "network"

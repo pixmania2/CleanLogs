@@ -66,11 +66,19 @@ Action = Annotated[
 ]
 
 
-class Cause(Strict):
+class CauseName(Strict):
     service: str
     type: str
-    # Other places that are just as right to name.
-    or_service: str | None = None
+
+
+class Cause(CauseName):
+    """The true cause.
+
+    It is named by what was changed, not by a symptom, and as precisely as the investigator's
+    list of types allows. A fault between two services can be named from either end.
+    """
+
+    also: list[CauseName] = []
 
 
 class Scenario(Strict):

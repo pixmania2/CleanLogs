@@ -127,12 +127,10 @@ export function createScene(
     ["order-service", "restaurant-service"],
     ["order-service", "payment-service"],
     ["payment-service", "payment-provider"],
-    ["order-service", "postgres"],
-    ["payment-service", "postgres"],
     ["order-service", "kafka"],
   ]) road(at(a), at(b));
+  // Only bags use roads. Services that only exchange messages get a cable instead.
   road(kafkaEnd, at("delivery-service"));
-  road(kafkaEnd, at("notification-service"));
 
   const buildings: Record<string, THREE.Group> = {};
   const build = (name: string, ...parts: THREE.Mesh[]) => {
@@ -261,6 +259,38 @@ export function createScene(
   ) as unknown as Record<keyof typeof SPARK, [THREE.Material, THREE.Material]>;
   const sparks: Spark[] = [];
   const pulse: Record<string, number> = {};
+  // The path a spark takes: straight across the ground, arcing up like a cable between two masts.
+  const arc = (from: Spot, to: string, part: number) => {
+    const b = at(to);
+    return new THREE.Vector3(
+      from[0] + (b[0] - from[0]) * part,
+      1 + PLACES[to].high * 0.6 * part + Math.sin(part * Math.PI) * 3,
+      from[1] + (b[1] - from[1]) * part,
+    );
+  };
+  // Cables: one for every pair of services that send each other messages. A spark lights its cable up.
+  type Cable = { material: THREE.MeshBasicMaterial; glow: number };
+  const cables: Record<string, Cable> = {};
+  const cableKey = (from: Spot, to: string) => `${from.join(",")}>${to}`;
+  for (const [from, to, kind] of [
+    [at("order-service"), "postgres", "save"],
+    [at("payment-service"), "postgres", "save"],
+    [kafkaEnd, "notification-service", "event"],
+    [kafkaEnd, "restaurant-service", "event"],
+    [at("notification-service"), "customer", "ping"],
+  ] as [Spot, string, keyof typeof SPARK][]) {
+    const path = new THREE.CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => arc(from, to, i / 24)));
+    const material = new THREE.MeshBasicMaterial({
+      color: SPARK[kind],
+      transparent: true,
+      opacity: 0.25,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    world.add(new THREE.Mesh(new THREE.TubeGeometry(path, 48, 0.05, 6), material));
+    for (const end of [from, at(to)]) world.add(post(0.07, 1, dark, end[0], 0, end[1]));
+    cables[cableKey(from, to)] = { material, glow: 0 };
+  }
   const spark = (from: string | Spot, to: string, kind: keyof typeof SPARK, then?: () => void) => {
     const [core, halo] = sparkLooks[kind];
     const dot = new THREE.Mesh(sparkShape, core);
@@ -271,13 +301,9 @@ export function createScene(
   const moveSparks = (dt: number) => {
     for (const s of sparks) {
       s.part = Math.min(1, s.part + dt * 1.3);
-      const b = at(s.to);
-      const lift = PLACES[s.to].high;
-      s.dot.position.set(
-        s.from[0] + (b[0] - s.from[0]) * s.part,
-        1 + lift * 0.6 * s.part + Math.sin(s.part * Math.PI) * 3,
-        s.from[1] + (b[1] - s.from[1]) * s.part,
-      );
+      s.dot.position.copy(arc(s.from, s.to, s.part));
+      const cable = cables[cableKey(s.from, s.to)];
+      if (cable) cable.glow = 1;
       if (s.part === 1) {
         s.done = true;
         pulse[s.to] = 1;
@@ -291,6 +317,10 @@ export function createScene(
       }
     }
     for (const name in pulse) pulse[name] = Math.max(0, pulse[name] - dt * 2.5);
+    for (const cable of Object.values(cables)) {
+      cable.glow = Math.max(0, cable.glow - dt * 1.6);
+      cable.material.opacity = 0.25 + cable.glow * 0.75;
+    }
   };
 
   // Orders: a paper bag that travels between the services, and goes home on a scooter.

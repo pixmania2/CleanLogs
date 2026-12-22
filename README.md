@@ -2,6 +2,8 @@
 
 CleanLogs breaks a food delivery platform on purpose, finds the cause with an AI investigator, and publishes how often it is right.
 
+**[See the live demo](https://cleanlogs-lemon.vercel.app/)**, which replays 12 recorded incidents.
+
 > **Status:** the first version is complete. See the [plan](docs/plan.md), and [how it was built](docs/development-log.md).
 
 ## How it works

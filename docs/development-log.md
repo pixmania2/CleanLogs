@@ -153,3 +153,5 @@ A case study was first written as a page of its own, then folded into the main p
 The 24-hour run got its own section, with numbers read from ClickHouse before it deleted that telemetry: 259,198 orders, 11.6 million spans, 3 million log lines, 3 million Kafka events, 3.5 million database writes and no unexpected errors. A dial sweeps through the day and marks each incident, and the latency of orders draws itself ten minutes at a time. `faultlab soak-data` makes that file.
 
 A last check before release found one real bug. With reduced motion turned on, the row of faults did not become a row to swipe, as its code promised. It pushed the whole page to three times its width, so the page slid sideways. Phones and normal motion were not affected, which is why earlier checks missed it. The page also gained an icon and a preview image for shared links, and CI moved to Node 24, the version the host builds with.
+
+The demo went live at [cleanlogs-lemon.vercel.app](https://cleanlogs-lemon.vercel.app/) on 22 December 2026, as version 1.0.

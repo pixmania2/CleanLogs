@@ -2,9 +2,9 @@
 
 CleanLogs breaks a food delivery platform on purpose, finds the cause with an AI investigator, and publishes how often it is right.
 
-> **Status:** early development. The platform, the fault lab, detection, the AI investigator and a console that replays recorded incidents work today. See the [plan](docs/plan.md).
+> **Status:** the first version is complete. See the [plan](docs/plan.md), and [how it was built](docs/development-log.md).
 
-## What works today
+## How it works
 
 One order passes through five services in two languages and leaves a single trace:
 
@@ -37,6 +37,8 @@ The [console](console/) tells the story in a 3D model of the platform, then repl
 uv run faultlab console-data runs/<recording>   # export the incidents, after recording new ones
 cd console && npm ci && npm run dev
 ```
+
+It needs Node.js 24. To host it on [Vercel](https://vercel.com/docs), import the repository and set the root directory to `console`. Only `main` is deployed.
 
 ## Quick start
 

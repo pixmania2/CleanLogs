@@ -101,7 +101,7 @@ The one wrong alert named the payment provider while the payment service was sho
 
 ## Phase 4: Investigator
 
-**Done**
+**16 to 18 December 2026** · [Commits](https://github.com/pixmania2/CleanLogs/compare/5d54d5e...c49d43c)
 
 **Goal:** ranked causes with checked evidence, reported on held-back faults.
 
@@ -134,7 +134,7 @@ The instructions also gained two lines: name what changed, and compare failed ca
 
 ## Phase 5: Console and release
 
-**In progress**
+**17 to 22 December 2026** · [Commits](https://github.com/pixmania2/CleanLogs/compare/c49d43c...8d1808a)
 
 **Goal:** a public page that explains the project and replays real incidents, plus a clean public repository.
 
@@ -151,3 +151,5 @@ The first runs of the investigator did not save the text of the evidence they ci
 A case study was first written as a page of its own, then folded into the main page, since few visitors would follow a link to a second one. The page now runs as one story: why it matters, the 2025 prototype, how an order moves, the faults, what is under the hood, the recorded incidents, how the investigator is kept honest, the scores, the 24-hour run, what went wrong, the bugs the lab caught, and what comes next.
 
 The 24-hour run got its own section, with numbers read from ClickHouse before it deleted that telemetry: 259,198 orders, 11.6 million spans, 3 million log lines, 3 million Kafka events, 3.5 million database writes and no unexpected errors. A dial sweeps through the day and marks each incident, and the latency of orders draws itself ten minutes at a time. `faultlab soak-data` makes that file.
+
+A last check before release found one real bug. With reduced motion turned on, the row of faults did not become a row to swipe, as its code promised. It pushed the whole page to three times its width, so the page slid sideways. Phones and normal motion were not affected, which is why earlier checks missed it. The page also gained an icon and a preview image for shared links, and CI moved to Node 24, the version the host builds with.

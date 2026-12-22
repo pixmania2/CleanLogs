@@ -7,10 +7,15 @@ import "./globals.css";
 const font = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--mono" });
 
+const title = "CleanLogs";
+const description =
+  "We break a food delivery platform on purpose, then ask an AI what went wrong. Replay 12 recorded incidents and check its answers.";
+
 export const metadata: Metadata = {
-  title: "CleanLogs",
-  description:
-    "We break a food delivery platform on purpose, then ask an AI what went wrong. Replay 12 recorded incidents and check its answers.",
+  title,
+  description,
+  openGraph: { title, description, type: "website", siteName: title },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#07040f", colorScheme: "dark" };

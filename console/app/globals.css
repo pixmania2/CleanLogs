@@ -66,6 +66,8 @@ em{font-style:normal;text-shadow:none;background:linear-gradient(95deg,#d2a8ff,#
 .hero{position:relative;min-height:calc(100svh - 57px);display:grid;place-content:center;justify-items:center;text-align:center;padding:40px 16px 90px;overflow:hidden}
 .display{margin:0;font-size:clamp(52px,11vw,170px);line-height:.88;letter-spacing:-.055em;font-weight:900}
 .hero .display{display:grid;justify-items:center}
+/* The tight letter spacing would cut the end off the last letter's gradient. */
+.display em{padding-right:.06em;margin-right:-.06em}
 .hero>.kicker{margin-bottom:clamp(14px,2vw,26px)}
 .line{display:block;position:relative;text-shadow:0 4px 40px rgba(7,4,15,.8)}
 .line.one{z-index:1}
@@ -250,6 +252,7 @@ footer{padding:22px max(16px,3vw);border-top:1px solid var(--glassline);color:va
   [data-reveal]:not(.split){opacity:1;transform:none}
   .words span{display:none}
   .words .now{display:inline}
+  .gallery-row{width:auto;overflow-x:auto;padding-bottom:12px;scrollbar-width:thin}
 }
 
 /* Chapters of the story: a label that stays beside the text, and a line that draws as you read. */

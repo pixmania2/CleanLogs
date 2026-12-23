@@ -4,6 +4,7 @@ const LINKS = [
   ["#replay", "Incidents"],
   ["#scorecard", "Scorecard"],
   ["#day", "24 hours"],
+  ["#team", "The team"],
 ];
 
 /** The bar at the top of the page. */

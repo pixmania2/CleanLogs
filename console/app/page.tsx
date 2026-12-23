@@ -1,15 +1,17 @@
 import { Bugs, Investigator, Misses, Origin, Outlook, Problem, System } from "@/components/Chapters";
 import { Console } from "@/components/Console";
 import { Day } from "@/components/Day";
+import { Exam, Rule } from "@/components/Exam";
 import { Experience } from "@/components/Experience";
 import { Finale } from "@/components/Finale";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
 import { Intro } from "@/components/Intro";
 import { Scorecard } from "@/components/Scorecard";
+import { Team } from "@/components/Team";
 import { Ticker } from "@/components/Ticker";
 
-/** One page from the question to the results: why, how it works, the incidents, the scores, the long run, the lessons. */
+/** One page from the question to the results: why, how it works, the incidents, the scores, the long run, the lessons, the team. */
 export default function Home() {
   return (
     <>
@@ -38,6 +40,11 @@ export default function Home() {
         <div className="chapters">
           <Misses />
           <Bugs />
+        </div>
+        <Team />
+        <Rule />
+        <Exam />
+        <div className="chapters">
           <Outlook />
         </div>
         <Finale />

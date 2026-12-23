@@ -219,13 +219,13 @@ export function Outlook() {
     <Chapter id="next" label="Next" title="What comes after" world="scorecard">
       <ul className="rules">
         <li data-reveal>
-          <b>Let the investigator say nothing is wrong,</b> and score that too.
+          <b>Fixes that a person approves.</b> An agent proposes one, and nothing changes until someone says yes.
         </li>
         <li data-reveal>
-          <b>Wait out short blips</b> before opening an incident, to cut false alarms.
+          <b>Notice work that silently stops.</b> Today the detector closes such an incident while orders are still being lost.
         </li>
         <li data-reveal>
-          <b>Record every fault several times,</b> so each score comes with a range.
+          <b>Show the investigator what its log tool hides,</b> then test it on faults it has not seen.
         </li>
       </ul>
     </Chapter>

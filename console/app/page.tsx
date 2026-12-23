@@ -3,6 +3,7 @@ import { Console } from "@/components/Console";
 import { Day } from "@/components/Day";
 import { Exam, Rule } from "@/components/Exam";
 import { Experience } from "@/components/Experience";
+import { Fixes } from "@/components/Fixes";
 import { Finale } from "@/components/Finale";
 import { Header } from "@/components/Header";
 import { Hero } from "@/components/Hero";
@@ -44,6 +45,7 @@ export default function Home() {
         <Team />
         <Rule />
         <Exam />
+        <Fixes />
         <div className="chapters">
           <Outlook />
         </div>

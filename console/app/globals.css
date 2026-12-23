@@ -375,7 +375,7 @@ footer{padding:22px max(16px,3vw);border-top:1px solid var(--glassline);color:va
 
 /* The response team: a light that runs along the track and stops where the case ended. */
 .gold.glass{border-color:rgba(255,194,61,.5);box-shadow:0 0 30px rgba(255,194,61,.15)}
-.team-cases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:30px 0 14px}
+.team-cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:30px 0 14px}
 .team-stage{--step:.55s;position:relative;padding:34px 18px 26px}
 .team-stage ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
 .team-stage li{--k:var(--purple);display:grid;justify-items:center;align-content:start;gap:14px;text-align:center;padding:0 6px}
@@ -390,9 +390,6 @@ footer{padding:22px max(16px,3vw);border-top:1px solid var(--glassline);color:va
 .on.end .team-note{border-color:var(--gold);box-shadow:0 0 18px var(--goldglow)}
 .on.miss .team-note{border-color:var(--red)}
 .off .team-note{color:var(--soft);font-size:13px}
-.soon .team-node{border-style:dashed;border-color:var(--k)}
-.soon b{color:var(--soft)}
-.soon .team-note{font-size:11px;letter-spacing:.06em;color:var(--gold)}
 .team-track{position:absolute;left:calc(18px + (100% - 36px)/16);right:calc(18px + (100% - 36px)/16);top:59px;height:3px;border-radius:3px;background:var(--line)}
 .team-track i{position:absolute;left:0;top:0;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--violet),var(--gold));box-shadow:0 0 14px var(--glow)}
 .team-track i::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;translate:0 -50%;border-radius:50%;background:#fff;box-shadow:0 0 18px 6px var(--goldglow)}
@@ -415,6 +412,13 @@ footer{padding:22px max(16px,3vw);border-top:1px solid var(--glassline);color:va
 .rule-row .mono{font-size:12px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
 .rule-row b{font-size:clamp(52px,8vw,120px);letter-spacing:-.05em;line-height:.95}
 .rule-row .gold b{color:var(--gold);text-shadow:0 0 34px var(--goldglow)}
+
+/* What the approved fixes did. */
+.fix-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:30px 0 28px}
+.fix-row>div{display:grid;gap:8px;align-content:start;padding:24px}
+.fix-row b{font-size:clamp(40px,4.6vw,68px);letter-spacing:-.05em;line-height:1}
+.fix-row .gold b{color:var(--gold);text-shadow:0 0 34px var(--goldglow)}
+@media(max-width:900px){.fix-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Four designs, and the rounds each got right. */
 .designs{list-style:none;margin:32px 0 44px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}

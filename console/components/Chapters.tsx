@@ -219,13 +219,13 @@ export function Outlook() {
     <Chapter id="next" label="Next" title="What comes after" world="scorecard">
       <ul className="rules">
         <li data-reveal>
-          <b>Fixes that a person approves.</b> An agent proposes one, and nothing changes until someone says yes.
+          <b>Roll back a service that has already crashed.</b> Today only one that is still running can be rolled back.
         </li>
         <li data-reveal>
           <b>Notice work that silently stops.</b> Today the detector closes such an incident while orders are still being lost.
         </li>
         <li data-reveal>
-          <b>Show the investigator what its log tool hides,</b> then test it on faults it has not seen.
+          <b>Seal new faults,</b> and test the whole team on them, with the repaired log tool.
         </li>
       </ul>
     </Chapter>

@@ -7,7 +7,7 @@ import { Split } from "@/components/Split";
 type Stop = { text: string; kind?: "end" | "miss" };
 type Case = { name: string; hint: string; stops: (Stop | null)[]; result: string };
 
-/** Who does what, in order. The last four are not finished yet. */
+/** Who does what, in order. */
 const STATIONS: [string, string, "code" | "claude" | "you"][] = [
   ["Detector", "notices", "code"],
   ["Triage", "real, or already over?", "claude"],
@@ -18,22 +18,60 @@ const STATIONS: [string, string, "code" | "claude" | "you"][] = [
   ["Executor", "makes that change", "code"],
   ["Recovery", "undoes it if it fails", "code"],
 ];
-const BUILT = 4;
 const KINDS = { claude: "Claude, read-only", you: "A person decides", code: "Plain code" };
 
-// What happened in the lab's runs. An empty stop was not part of that test.
+// What happened in the lab's runs, in seconds after detection. An empty stop was not part of that test.
 const CASES: Case[] = [
+  {
+    name: "A release that breaks payments",
+    hint: "Live, start to finish",
+    stops: [
+      { text: "Opens an incident" },
+      { text: "A real fault, 82 s" },
+      { text: "Blames the release, 127 s" },
+      { text: "Agrees, 184 s" },
+      { text: "Roll back payment, 232 s" },
+      { text: "Approved*, 241 s" },
+      { text: "Rolled back, 269 s" },
+      { text: "Customers fine, 306 s", kind: "end" },
+    ],
+    result: "Found, checked, approved and fixed, five minutes after the first alert.",
+  },
+  {
+    name: "No database connections left",
+    hint: "Live, start to finish",
+    stops: [
+      { text: "Opens an incident" },
+      { text: "A real fault, 85 s" },
+      { text: "Names a cause, 167 s" },
+      { text: "Overturns it, 265 s" },
+      { text: "End the blocking session, 330 s" },
+      { text: "Approved*, 338 s" },
+      { text: "Session ended, 341 s" },
+      { text: "Customers fine, 428 s", kind: "end" },
+    ],
+    result: "The challenger changed the answer, and the right fix followed.",
+  },
+  {
+    name: "A slow delivery service",
+    hint: "Live, went wrong",
+    stops: [
+      { text: "Opens an incident" },
+      { text: "A real fault, 86 s" },
+      { text: "Blames the release, 143 s" },
+      { text: "Agrees, 210 s" },
+      { text: "Roll back delivery, 268 s" },
+      { text: "Approved*, 277 s" },
+      { text: "Rolled back, 290 s" },
+      { text: "Undone too early, 551 s", kind: "miss" },
+    ],
+    result: "The right fix, undone just as customers were recovering. The time limit was too strict, and has been repaired.",
+  },
   {
     name: "A passing blip",
     hint: "Live run",
     stops: [{ text: "Opens an incident" }, { text: "Already healed. Closed after 90 s", kind: "end" }],
     result: "Nobody was woken up, and no investigation was spent on it.",
-  },
-  {
-    name: "Payment provider down",
-    hint: "Live run",
-    stops: [{ text: "Opens an incident" }, { text: "A real fault" }, { text: "Right cause, 2 minutes after detection", kind: "end" }],
-    result: "From the first alert to the right cause in two minutes, without anyone asking.",
   },
   {
     name: "Orders that vanish quietly",
@@ -91,7 +129,7 @@ export function Team() {
         <ol>
           {STATIONS.map(([name, job, kind], i) => {
             const stop = stops[i];
-            const state = i >= BUILT ? "soon" : stop ? `on ${stop.kind ?? ""}` : "off";
+            const state = stop ? `on ${stop.kind ?? ""}` : "off";
             return (
               <li key={name} className={`${kind} ${state}`} style={{ "--i": i } as CSSProperties}>
                 <span className="team-node mono" aria-hidden="true">
@@ -100,11 +138,7 @@ export function Team() {
                 <div>
                   <b>{name}</b>
                   <small>{job}</small>
-                  {i >= BUILT ? (
-                    <span className="team-note mono">Being built</span>
-                  ) : (
-                    <span className="team-note">{stop?.text ?? (i < last ? "Not part of this test" : "")}</span>
-                  )}
+                  <span className="team-note">{stop?.text ?? (i < last ? "Not part of this test" : "")}</span>
                 </div>
               </li>
             );
@@ -121,6 +155,7 @@ export function Team() {
           </span>
         ))}
       </p>
+      <p className="soft">* In these lab runs a test script approved the fix in a person&apos;s place. Times count from detection.</p>
     </section>
   );
 }

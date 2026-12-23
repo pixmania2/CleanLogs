@@ -133,7 +133,7 @@ export function Exam() {
         </p>
         <p>
           <b>More agents cannot fix a blind spot.</b> The logs named the expired login hundreds of times, in a field that
-          the log tool never showed.
+          the log tool never showed. With that repaired, a re-run found it 3 times out of 3.
         </p>
       </div>
     </section>
